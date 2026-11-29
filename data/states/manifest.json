@@ -1298,8 +1298,15 @@
     "name": "Sarawak",
     "slug": "sarawak",
     "status": "results",
-    "summary": "10 election years · 1979–2021 · original DUN-seat results with predecessor links preserved.",
+    "summary": "11 election years · 1969–2021 · includes the first direct state election (polling staggered across 1969–1970), original DUN-seat results and predecessor links.",
     "datasets": [
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969–1970 Sarawak State Election (first direct election)",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
       {
         "key": "1979",
         "year": 1979,
