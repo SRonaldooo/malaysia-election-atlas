@@ -5,7 +5,7 @@
 The website has two top-level modes:
 
 - **Federal** — select a federal election and explore original parliamentary constituency results.
-- **State** — select one of the 13 states, then use that state's DUN election atlas.
+- **State** — select one of the 13 states, then browse that state's DUN election datasets or open its migrated interactive map.
 
 Live site (after GitHub Pages is enabled): https://sronaldooo.github.io/malaysia-election-atlas/
 
@@ -13,16 +13,25 @@ Live site (after GitHub Pages is enabled): https://sronaldooo.github.io/malaysia
 
 | Area | Current status |
 |---|---|
-| Federal election selector | Available: 1955 and 1959–2022 (16 election datasets) |
+| Federal election selector | 1955 and 1959–2022 (16 imported election datasets) |
 | Federal results explorer | Available: searchable source-seat table, party seat tally, candidate detail |
-| Federal historical boundary maps | Not yet integrated |
-| Sabah | Migrated: 15 DUN election years, candidate-level results, five redelineation crosswalks and original map interface |
-| Sarawak | Migrated: 10 DUN election years (1979–2021), historical predecessor links and 2026 nomination-snapshot interface |
-| Other 11 states | Listed in State selector; data import and map integration pending |
+| Federal historical boundary map | Not yet integrated |
+| 11 Peninsular states | Source-based DUN results explorer with state-specific year availability; map integration and historical gaps remain |
+| Sabah | Migrated interactive atlas: 15 DUN election years, 1967–2025, candidate-level results and five redelineation crosswalks |
+| Sarawak | Migrated interactive atlas: 10 DUN election years, 1979–2021, predecessor-seat links and the 2026 nomination snapshot |
 
-The 1955 dataset is the pre-independence Federal Legislative Council election. It is intentionally distinguished from later parliamentary general elections.
+The 1955 Federal dataset is the pre-independence Federal Legislative Council election. It is intentionally distinguished from later parliamentary general elections.
 
-Federal source CSVs are stored unchanged in `data/federal/source/`. The first browser parser handles common candidate, party, turnout, valid-vote and majority columns; column conventions differ across decades, so this import should be treated as a research build, not as fully validated official statistics.
+The 11 Peninsular state explorers currently include:
+- Selected 1954 and 1955 state elections where the source has separate files.
+- Federal-cycle state election result datasets from 1959 through 1999, with documented year/state gaps.
+- 2013 and 2018 state results.
+- 2022 records where available (including a dedicated Johor 2022 file, and Perlis, Perak and Pahang in the national DUN file).
+- 2023 PRN6 data for Kedah, Kelantan, Terengganu, Pulau Pinang, Selangor and Negeri Sembilan.
+- Separate 2026 results files for Johor, Melaka and Negeri Sembilan.
+- A separate 1978 Kelantan dataset.
+
+Not every state held a DUN election in every federal general-election year. The selector only offers years for which a source dataset has been imported for that state. Missing years are not filled with estimated results. The state explorers remain source imports, not independently audited official statistics.
 
 ## Repository layout
 
@@ -35,12 +44,14 @@ Federal source CSVs are stored unchanged in `data/federal/source/`. The first br
 ├── data/
 │   ├── federal/
 │   │   ├── elections.json
+│   │   ├── coverage.json
 │   │   └── source/              # Federal source CSVs, 1955–2022
 │   └── states/
-│       └── manifest.json
+│       ├── manifest.json
+│       └── source/              # Shared historical DUN CSVs and special state files
 ├── states/
-│   ├── sabah/                   # Full historical data + standalone atlas
-│   └── sarawak/                 # Full historical data + standalone atlas
+│   ├── sabah/                   # Historical data + standalone atlas
+│   └── sarawak/                 # Historical data + standalone atlas
 ├── methodology/
 │   ├── data-sources.md
 │   └── historical-boundaries.md
@@ -52,12 +63,12 @@ Federal source CSVs are stored unchanged in `data/federal/source/`. The first br
 
 An election result belongs to the boundaries in use at that election. If an old constituency was later split or merged, the old result must not be represented as if it were a result on modern boundaries.
 
-This project preserves original source-seat data and uses documented predecessor links where available. It does not add predecessor votes together, prorate them, or invent modern-boundary vote totals. Federal historical boundary mapping is still future work.
+This project preserves original source-seat data and uses documented predecessor links where available. It does not add predecessor votes together, prorate them, or invent modern-boundary vote totals. Federal historical boundary mapping and historical boundary mapping for the 11 Peninsular state explorers are not yet implemented.
 
 ## Sources and attribution
 
-- [Tindak Malaysia — Historical Election Results](https://github.com/TindakMalaysia/HISTORICAL-ELECTION-RESULTS): federal source CSVs and historical state election data.
-- [ElectionData.MY — Data Catalogue](https://electiondata.my/data-catalogue/): candidate-level results, constituency statistics and boundary datasets for parliamentary and state elections, including by-elections. ElectionData.MY datasets are dedicated to the public domain (CC0).
+- [Tindak Malaysia — Historical Election Results](https://github.com/TindakMalaysia/HISTORICAL-ELECTION-RESULTS): federal and state source CSVs, historical candidate results, and redelineation-impact tables.
+- [ElectionData.MY — Data Catalogue](https://electiondata.my/data-catalogue/): results for federal elections, all 13 DUN state elections and by-elections from 1955 onwards, plus constituency boundary datasets.
 - [Original Sabah Election Atlas](https://github.com/SRonaldooo/sabah-election-atlas).
 - [Original Sarawak Election 2026 Atlas](https://github.com/SRonaldooo/sarawak-election-2026).
 
@@ -69,7 +80,9 @@ Each migrated state atlas retains its own source notes and technical dependencie
 2. Under **Build and deployment → Source**, choose **GitHub Actions**.
 3. The workflow in `.github/workflows/pages.yml` deploys the static website when commits reach `main`.
 
-The site uses relative paths and can also be run locally through an HTTP server:
+The workflow is committed, but the repository's Pages deployment still needs to be enabled in Settings.
+
+The site can also be run locally through an HTTP server:
 
 ```bash
 python -m http.server 8000
@@ -79,11 +92,12 @@ Open http://localhost:8000.
 
 ## Roadmap
 
-1. Add a national federal parliamentary map, joining the Peninsular Malaysia, Sabah and Sarawak boundary datasets.
-2. Import and validate the remaining 11 states' DUN result histories and constituency lineages.
-3. Bring all 13 states onto the shared map/results engine while preserving the original standalone atlases.
-4. Add federal and state by-elections, party/candidate histories, electoral swing and margin analysis.
-5. Add automated data-schema, coverage, majority and source-total checks.
+1. Add the national parliamentary map and redelineation-aware Federal historical views.
+2. Add separate DUN map layers for the 11 Peninsular states.
+3. Fill historical data gaps and document incomplete state-specific election cycles.
+4. Harmonise party identities across time without erasing original source labels.
+5. Add by-elections, candidate histories, electoral swing and margin analysis where geography is comparable.
+6. Add automated schema, coverage, majority and source-total checks.
 
 ## Licence
 
