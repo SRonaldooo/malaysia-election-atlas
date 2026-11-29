@@ -43,6 +43,12 @@ The state year selector is based on the source-file coverage for the selected st
 
 The interface offers two distinct counts. Coalition view groups seats by the coalition prefix in the recorded winner label (or the source's group field for migrated Sabah/Sarawak records). Party view uses the named party after a coalition separator when the source supplies it, or the directly recorded winning-party identity. It nests individual party seat counts under their recorded coalition/affiliation. An unqualified coalition-only label is not treated as an individual party; such seats are marked unclassified for party subtotals. Independent labels are normalized to `Independent`. Source labels such as `DIRECT` are shown as `Direct (no party)` rather than treated as a party. This is a presentation-level normalization and does not attempt to harmonize party names across different eras.
 
+## Candidate vote-share calculation
+
+The Federal and State explorers calculate each candidate's vote share as candidate votes divided by the constituency's source-reported total valid votes, multiplied by 100. Candidate profiles show both the original vote count and the calculated percentage; results tables show the winning candidate's percentage where the winning-candidate name uniquely matches a candidate row. Percentages are displayed to two decimal places.
+
+A percentage is not calculated when candidate votes are missing, the source-reported valid-vote denominator is missing or zero, or the winning candidate cannot be identified unambiguously. The interface shows an em dash rather than estimating a figure. Candidate-vote totals can differ from source-reported valid votes in some imported records; the build audit reports these as warnings, and resulting candidate shares may therefore fail to total 100%. The source values are not adjusted.
+
 ## By-elections
 
 Federal and state by-elections (PRK) are not yet imported into the unified explorer. The source catalogues include by-election results from 1957 onwards; integrating these is a planned phase.

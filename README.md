@@ -14,11 +14,11 @@ Live site: **[Malaysia Election Atlas](https://sronaldooo.github.io/malaysia-ele
 | Area | Current status |
 |---|---|
 | Federal election selector | 1955 and 1959–2022 (16 imported election datasets) |
-| Federal results explorer | Searchable source-seat table, candidate detail, and coalition or individual-party seat breakdown |
+| Federal results explorer | Searchable source-seat table, candidate vote counts and valid-vote shares, and coalition or individual-party seat breakdown |
 | Federal parliamentary map | Historical Peninsular, Sabah and Sarawak layers selected by election year; direct code matches plus a documented exact-name join for the 1955 FLC election |
 | 13 state DUN maps | Region-specific historical DUN layer selected by election year; direct original-code matches coloured |
 | Federal and state by-elections | Not yet imported into the shared explorer |
-| All 13 states | Shared DUN results explorer, state/year selectors, interactive map, searchable table, candidate profiles, coalition and nested party seat tallies |
+| All 13 states | Shared DUN results explorer, state/year selectors, interactive map, searchable table, candidate vote counts and valid-vote shares, profiles, coalition and nested party seat tallies |
 | Sabah | Shared explorer: 15 DUN election years (1967–2025), candidate-level results and historical boundaries; supplementary predecessor/crosswalk atlas remains linked |
 | Sarawak | Shared explorer: 11 DUN election datasets (1969–2021), including the first direct election held across 1969–1970; original-seat results, predecessor links and historical boundaries |
 
