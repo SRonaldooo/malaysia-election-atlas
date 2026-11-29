@@ -1,5 +1,13 @@
 # Data sources and attribution
 
+## Reproducible browser-data build
+
+The source imports are preserved and treated as inputs, not edited in place. The standard-library script `scripts/build_data.py` compiles federal CSVs, Peninsular state CSVs and the existing normalized Sabah/Sarawak JSON into one browser-facing row schema. Generated files are written to the git-ignored `data/build/` directory, with separate JSON datasets for each federal election and each configured state election.
+
+The shared frontend reads only these precompiled JSON files. It no longer parses the original CSV variants at runtime. GitHub Actions runs the build and the unit tests before deployment; local development uses the same commands documented in the root README.
+
+The build checks source-file availability, minimum column compatibility, non-empty configured datasets, duplicate constituency codes, candidate-vote sums and recorded majorities where enough source values exist. Duplicate-code and arithmetic discrepancies are reported in `data/build/validation-report.json` as non-fatal warnings with representative examples. No source values are changed to make a check pass. The report describes automated consistency checks only; it is not an independent verification against SPR gazetted returns, and it does not yet audit remote GeoJSON joins.
+
 ## Federal parliamentary results
 
 The first Federal dataset imports source CSV files from [Tindak Malaysia — HISTORICAL-ELECTION-RESULTS](https://github.com/TindakMalaysia/HISTORICAL-ELECTION-RESULTS), covering the 1955 Federal Legislative Council election and general elections from 1959 through 2022.
