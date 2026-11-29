@@ -30,7 +30,7 @@ The Federal map combines the relevant regional layers for the selected general-e
 | Sabah | 1966, 1974, 1984, 1994, 2003, 2019 |
 | Sarawak | 1968, 1977, 1987, 1996, 2005, 2015 |
 
-The shared explorer for the 11 Peninsular states loads the Peninsular DUN vintage that matches the selected election period. The standalone Sabah and Sarawak explorers now also switch their map geometry to the corresponding historical DUN layer.
+The shared explorer now handles all 13 states and loads the Peninsular, Sabah or Sarawak DUN vintage appropriate to the selected state and election year. The separate Sabah and Sarawak research pages remain available as supplementary deep dives, but no longer replace the common state-results interface.
 
 The boundary vintage schedule is stored in `data/boundaries/catalogue.json` so that the application does not hard-code a single modern map.
 
