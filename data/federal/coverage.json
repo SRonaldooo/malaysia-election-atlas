@@ -1,7 +1,7 @@
 {
-  "generatedFrom": "Browser parser validation against bundled source CSVs",
+  "generatedFrom": "Python build pipeline (scripts/build_data.py), compiled from preserved federal source CSVs",
   "sourceRepository": "https://github.com/TindakMalaysia/HISTORICAL-ELECTION-RESULTS",
-  "validationStatus": "Import and parser smoke-test only; not an independent audit against SPR gazetted results.",
+  "validationStatus": "Build-time parsing and arithmetic consistency checks; warning-level discrepancies are reported in data/build/validation-report.json. Not an independent audit against SPR gazetted results.",
   "elections": [
     {
       "year": 1955,
