@@ -33,7 +33,9 @@ The Peninsular state datasets in the shared explorer currently include:
 - Separate 2026 results files for Johor, Melaka and Negeri Sembilan.
 - A separate 1978 Kelantan dataset.
 
-The Sabah and Sarawak election returns are normalized into `data/states/history/sabah.json` and `data/states/history/sarawak.json` for the same shared interface. Sarawak's older results are kept as distinct original constituencies; the predecessor relationships are metadata, not a basis for adding or reallocating votes.\n\nNot every state held a DUN election in every federal general-election year. The selector only offers years for which a source dataset has been imported for that state. Missing years are not filled with estimated results. The state explorers remain source imports, not independently audited official statistics. By-elections are not included in this first release, although they are part of the longer-term all-elections scope.
+The Sabah and Sarawak election returns are normalized into `data/states/history/sabah.json` and `data/states/history/sarawak.json` for the same shared interface. Sarawak's older results are kept as distinct original constituencies; the predecessor relationships are metadata, not a basis for adding or reallocating votes.
+
+Not every state held a DUN election in every federal general-election year. The selector only offers years for which a source dataset has been imported for that state. Missing years are not filled with estimated results. The state explorers remain source imports, not independently audited official statistics. By-elections are not included in this first release, although they are part of the longer-term all-elections scope.
 
 ## Repository layout
 
@@ -64,7 +66,9 @@ The Sabah and Sarawak election returns are normalized into `data/states/history/
 
 ## Coalition and individual-party seat tallies
 
-The results explorer can show winning seats by coalition or by individual winning party. Party view nests each party under its coalition/affiliation for that election, so a coalition's total can be inspected alongside the contribution of its component parties. The source winner label is used to distinguish entries such as `BN - UMNO` (coalition: BN; party: UMNO). Independent candidates are grouped as Independent. Candidates recorded as `DIRECT` are shown as `Direct (no party)`, not mislabelled as a political party. Where a source records only a coalition and does not identify the winning party, that seat is excluded from individual-party subtotals and the interface reports the unclassified count. Party identities are not assumed to be constant across different election eras.\n\n## Important historical-boundary rule
+The results explorer can show winning seats by coalition or by individual winning party. Party view nests each party under its coalition/affiliation for that election, so a coalition's total can be inspected alongside the contribution of its component parties. The source winner label is used to distinguish entries such as `BN - UMNO` (coalition: BN; party: UMNO). Independent candidates are grouped as Independent. Candidates recorded as `DIRECT` are shown as `Direct (no party)`, not mislabelled as a political party. Where a source records only a coalition and does not identify the winning party, that seat is excluded from individual-party subtotals and the interface reports the unclassified count. Party identities are not assumed to be constant across different election eras.
+
+## Important historical-boundary rule
 
 An election result belongs to the boundaries in use at that election. If an old constituency was later split or merged, the old result must not be represented as if it were a result on modern boundaries.
 
