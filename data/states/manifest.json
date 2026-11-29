@@ -1057,6 +1057,13 @@
         "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
       },
       {
+        "key": "2022",
+        "year": 2022,
+        "label": "2022 Johor State Election",
+        "file": "source/2022-johor.csv",
+        "source": "Tindak Malaysia — 2022 Johor State Election results"
+      },
+      {
         "key": "2026",
         "year": 2026,
         "label": "2026 State Election",
@@ -1064,7 +1071,7 @@
         "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
       }
     ],
-    "summary": "Results explorer available for 14 source election datasets. Maps and full boundary lineage are being integrated."
+    "summary": "Results explorer available for 15 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Pahang",
