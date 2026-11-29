@@ -14,4 +14,5 @@ Election results belong to the constituency definitions used at that election.
 
 - Sabah retains its 1974, 1984, 1994, 2003 and 2019 DUN crosswalk chain.
 - Sarawak retains predecessor-seat relationships from the 1987, 1996, 2005 and 2015 redelineations.
-- Federal historical boundary mapping is not yet implemented. The Federal explorer displays each election's original source-seat rows.
+- Federal and state maps use published historical boundary vintages. The 1955 Federal Legislative Council election uses an exact, unique seat-name join to its 1954 parliamentary boundary layer because its source codes predate the later P.xxx identifiers.
+- Selected 1954/1955 state DUN results remain table-only for electoral colouring: the earliest published Peninsular DUN boundary layer is 1958 and is shown only as a neutral geography reference.
