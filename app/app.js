@@ -72,7 +72,12 @@
     return rows;
   }
   function normalizeMapCode(value){
-    return String(value||"").trim().toUpperCase().replace(/\s+/g,"");
+    const raw=String(value||"").trim().toUpperCase().replace(/\s+/g,"");
+    const p=raw.match(/^P\.?0*(\d+)$/);
+    if(p)return "P."+String(Number(p[1])).padStart(3,"0");
+    const n=raw.match(/^N\.?0*(\d+)$/);
+    if(n)return "N."+String(Number(n[1])).padStart(2,"0");
+    return raw;
   }
   function featureProperties(feature){return feature&&feature.properties?feature.properties:{};}
   function featureCode(feature,kind){
@@ -85,6 +90,31 @@
     return kind==="federal"?(p.parlimen||p.parliamentary_name||p.name||featureCode(feature,kind)):(p.dun||p.dun_name||p.name||featureCode(feature,kind));
   }
   function featureState(feature){return canonicalState(featureProperties(feature).state||"");}
+  function regionForState(value){
+    const s=canonicalState(value);
+    if(s==="SABAH")return "sabah";
+    if(s==="SARAWAK")return "sarawak";
+    return "peninsular";
+  }
+  function boundaryDescriptor(kind,region,electionYear){
+    const catalogue=state.boundaries&&state.boundaries.kinds&&state.boundaries.kinds[kind];
+    const regional=catalogue&&catalogue[region];
+    if(!regional||!regional.years||!regional.years.length)return null;
+    const years=regional.years.slice().sort((a,b)=>a-b);
+    let vintage=years.filter(y=>y<=Number(electionYear)).pop();
+    let proxy=false;
+    if(vintage==null){vintage=years[0];proxy=true;}
+    const slug=region;
+    const type=kind==="parliament"?"parlimen":"dun";
+    return {
+      kind,region,label:regional.label,year:vintage,proxy,
+      url:"https://lake.electiondata.my/maps/delimitations/"+slug+"_"+vintage+"_"+type+".geojson"
+    };
+  }
+  function boundaryLabel(vintage){
+    if(!vintage)return "Boundary vintage unavailable";
+    return vintage.label+" "+vintage.year+(vintage.proxy?" (nearest available reference)":"");
+  }
   function addBaseTiles(map){
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
       maxZoom:18,
@@ -97,66 +127,63 @@
   }
   async function readGeoJSON(url){
     const response=await fetch(url);
-    if(!response.ok)throw new Error("Boundary request failed ("+response.status+"): "+url);
+    if(!response.ok)throw new Error("Boundary request failed ("+response.status+").");
     const data=await response.json();
     if(!data||!Array.isArray(data.features))throw new Error("Boundary source did not return a GeoJSON FeatureCollection.");
     return data;
   }
-  function federalMapCompatible(){
-    return state.year===2018||state.year===2022;
+  function loadBoundary(url){
+    if(!mapState.boundaryCache.has(url)){
+      const promise=readGeoJSON(url).catch(error=>{mapState.boundaryCache.delete(url);throw error;});
+      mapState.boundaryCache.set(url,promise);
+    }
+    return mapState.boundaryCache.get(url);
   }
-  function stateMapCompatible(year){
-    return Number(year)>=2018;
-  }
-  function federalFeatureCompatible(feature){
-    if(!federalMapCompatible())return false;
-    // Sabah's current parliamentary layer is post-2018; keep it neutral for GE14.
-    if(featureState(feature)==="SABAH"&&state.year===2018)return false;
-    return true;
-  }
+  function federalFeatureCompatible(feature){return !feature._atlasBoundaryProxy;}
+  function stateMapCompatible(year){return !!mapState.stateVintage&&!mapState.stateVintage.proxy;}
+  function federalMapCompatible(){return mapState.federalVintages.some(v=>!v.proxy);}
   function federalFeatureRow(feature){
     if(!federalFeatureCompatible(feature))return null;
     const code=featureCode(feature,"federal");
-    return state.rows.find(row=>normalizeMapCode(row.code)===code)||null;
+    return code?state.rows.find(row=>normalizeMapCode(row.code)===code)||null:null;
   }
   function stateFeatureRow(feature){
-    if(!stateMapCompatible(state.stateSelectedYear))return null;
+    if(!stateMapCompatible(state.stateSelectedYear)||feature._atlasBoundaryProxy)return null;
     const code=featureCode(feature,"state");
-    return state.stateRows.find(row=>normalizeMapCode(row.code)===code)||null;
+    return code?state.stateRows.find(row=>normalizeMapCode(row.code)===code)||null:null;
   }
   function federalFeatureStyle(feature){
     const row=federalFeatureRow(feature);
     return {
-      color:"#d5e0eb",weight:0.9,opacity:0.9,
-      fillColor:row?partyColour(row.group||row.winner):"#5a6e82",
-      fillOpacity:row?0.78:0.24
+      color:"#d6e2ee",weight:0.9,opacity:0.95,
+      fillColor:row?partyColour(row.group||row.winner):"#71869a",
+      fillOpacity:row?0.82:(feature._atlasBoundaryProxy?0.3:0.2)
     };
   }
   function stateFeatureStyle(feature){
     const row=stateFeatureRow(feature);
     return {
-      color:"#d5e0eb",weight:1,opacity:0.95,
-      fillColor:row?partyColour(row.group||row.winner):"#5a6e82",
-      fillOpacity:row?0.82:0.2
+      color:"#d6e2ee",weight:1,opacity:0.96,
+      fillColor:row?partyColour(row.group||row.winner):"#71869a",
+      fillOpacity:row?0.86:(feature._atlasBoundaryProxy?0.3:0.2)
     };
   }
   function federalTooltip(feature){
     const p=featureProperties(feature),row=federalFeatureRow(feature);
     const name=featureName(feature,"federal"),code=featureCode(feature,"federal");
     const parts=["<b>"+esc(name)+"</b>","<span>"+esc(code)+" · "+esc(p.state||"Malaysia")+"</span>"];
-    if(row)parts.push("<span>Winner: "+esc(row.winner||"Not recorded")+"</span>");
-    else if(!federalMapCompatible())parts.push("<span>Modern boundary reference only; this election used different boundaries</span>");
-    else if(featureState(feature)==="SABAH"&&state.year===2018)parts.push("<span>2019 Sabah boundary reference; GE14 results are not projected onto this layer</span>");
-    else parts.push("<span>No matching result row in the selected source file</span>");
+    if(feature._atlasBoundaryProxy)parts.push("<span>Nearest available historical geography reference; no result has been projected onto it</span>");
+    else if(row)parts.push("<span>Winner: "+esc(row.winner||"Not recorded")+"</span>");
+    else parts.push("<span>No direct constituency-code match in the selected election file</span>");
     return parts.join("<br>");
   }
   function stateTooltip(feature){
     const p=featureProperties(feature),row=stateFeatureRow(feature);
     const name=featureName(feature,"state"),code=featureCode(feature,"state");
-    const parts=["<b>"+esc(name)+"</b>","<span>"+esc(code)+"</span>"];
-    if(row)parts.push("<span>Winner: "+esc(row.winner||"Not recorded")+"</span>");
-    else if(!stateMapCompatible(state.stateSelectedYear))parts.push("<span>2018 boundary reference only; no historical result is painted onto this polygon</span>");
-    else parts.push("<span>No matching result row in the selected state file</span>");
+    const parts=["<b>"+esc(name)+"</b>","<span>"+esc(code)+" · "+esc(p.state||"")+"</span>"];
+    if(feature._atlasBoundaryProxy)parts.push("<span>Nearest available DUN boundary reference; this pre-1958 constituency geography is approximate</span>");
+    else if(row)parts.push("<span>Winner: "+esc(row.winner||"Not recorded")+"</span>");
+    else parts.push("<span>No direct constituency-code match in the selected election file</span>");
     return parts.join("<br>");
   }
   function updateFederalMap(){
@@ -165,13 +192,15 @@
       entry.layer.setStyle(federalFeatureStyle(entry.feature));
       if(entry.layer.setTooltipContent)entry.layer.setTooltipContent(federalTooltip(entry.feature));
     });
-    if(federalMapCompatible()){
-      const note=state.year===2018?"GE14 party colouring uses Peninsular 2018 and Sarawak 2015 boundaries; Sabah's post-2018 layer stays neutral.":"GE15 results are joined to the matching 2018/2019/2015 parliamentary boundary codes.";
-      setMapMessage("federalMapNote",note+" Select a coloured polygon for candidate details.");
-    }else{
-      setMapMessage("federalMapNote","Showing the current 2018/2019/2015 parliamentary boundaries as a geography reference only. "+state.year+" results remain on their original election-year seats in the table; no historical winners are projected onto modern borders.");
-    }
-    renderMapLegend("federalMapLegend",state.rows,federalMapCompatible());
+    const labels=mapState.federalVintages.map(boundaryLabel);
+    const matched=mapState.federalFeatures.filter(entry=>federalFeatureRow(entry.feature)).length;
+    const proxyCount=mapState.federalFeatures.filter(entry=>entry.feature._atlasBoundaryProxy).length;
+    setMapMessage("federalMapNote",
+      "Election "+state.year+" · "+labels.join(" · ")+". "+matched+" polygons have direct result-code matches"+
+      (proxyCount?"; "+proxyCount+" use a nearest-vintage reference only.":"; unmatched seats stay neutral."));
+    const badge=$("federalBoundaryBadge");
+    if(badge)badge.textContent=mapState.federalVintages.map(v=>v.region==="peninsular"?"P"+v.year:v.region==="sabah"?"SB"+v.year:"SR"+v.year).join(" / ")||"No boundary";
+    renderMapLegend("federalMapLegend",state.rows,matched>0);
   }
   function updateStateMap(){
     if(!mapState.stateFeatures.length)return;
@@ -179,12 +208,137 @@
       entry.layer.setStyle(stateFeatureStyle(entry.feature));
       if(entry.layer.setTooltipContent)entry.layer.setTooltipContent(stateTooltip(entry.feature));
     });
-    if(stateMapCompatible(state.stateSelectedYear)){
-      setMapMessage("stateMapNote","Party colouring: "+state.stateSelectedYear+" DUN results joined to 2018 boundary codes. Select a polygon for candidate details.");
+    const vintage=mapState.stateVintage;
+    const matched=mapState.stateFeatures.filter(entry=>stateFeatureRow(entry.feature)).length;
+    if(vintage&&vintage.proxy){
+      setMapMessage("stateMapNote","Election "+state.stateSelectedYear+" · "+boundaryLabel(vintage)+". This is the closest digitised boundary reference for pre-1958 contests; results remain in the table and are not projected onto these polygons.");
     }else{
-      setMapMessage("stateMapNote","Showing 2018 DUN boundaries as a geography reference only. "+state.stateSelectedYear+" results remain on their original DUN boundaries in the table; no historical winners are projected onto modern borders.");
+      setMapMessage("stateMapNote","Election "+state.stateSelectedYear+" · "+boundaryLabel(vintage)+". "+matched+" polygons have direct DUN-code matches; unmatched constituencies remain neutral.");
     }
-    renderMapLegend("stateMapLegend",state.stateRows,stateMapCompatible(state.stateSelectedYear));
+    const badge=$("stateBoundaryBadge");
+    if(badge)badge.textContent=vintage?(vintage.proxy?"Approx. "+vintage.year:"Boundary "+vintage.year):"Boundary unavailable";
+    renderMapLegend("stateMapLegend",state.stateRows,!!(vintage&&!vintage.proxy&&matched>0));
+  }
+  function focusFederalFeature(code){
+    if(!mapState.federalMap)return;
+    const normalized=normalizeMapCode(code);
+    const entry=mapState.federalFeatures.find(item=>featureCode(item.feature,"federal")===normalized);
+    if(entry&&entry.layer.getBounds)mapState.federalMap.fitBounds(entry.layer.getBounds(),{padding:[28,28],maxZoom:10});
+  }
+  function focusStateFeature(code){
+    if(!mapState.stateMap)return;
+    const normalized=normalizeMapCode(code);
+    const entry=mapState.stateFeatures.find(item=>featureCode(item.feature,"state")===normalized);
+    if(entry&&entry.layer.getBounds)mapState.stateMap.fitBounds(entry.layer.getBounds(),{padding:[28,28],maxZoom:12});
+  }
+  function selectFederalMapRow(row){
+    if(!row)return;
+    state.selectedCode=row.code;renderRows();renderDetail();focusFederalFeature(row.code);
+  }
+  function selectStateMapRow(row){
+    if(!row)return;
+    state.stateSelectedCode=row.code;renderStateRows();renderStateDetail();focusStateFeature(row.code);
+  }
+  async function renderFederalMap(token){
+    if(!window.L||!mapState.federalMap)return;
+    if(mapState.federalLayers.length)mapState.federalLayers.forEach(layer=>mapState.federalMap.removeLayer(layer));
+    mapState.federalLayers=[];mapState.federalFeatures=[];mapState.federalVintages=[];
+    const regions=[...new Set(state.rows.map(row=>regionForState(row.state)))];
+    if(!regions.length)regions.push("peninsular");
+    const sources=regions.map(region=>boundaryDescriptor("parliament",region,state.year)).filter(Boolean);
+    const failures=[];
+    for(const source of sources){
+      try{
+        const data=await loadBoundary(source.url);
+        if(token!==state.federalLoadToken)return;
+        data.features.forEach(feature=>{feature._atlasBoundaryProxy=source.proxy;feature._atlasBoundaryYear=source.year;});
+        const layer=L.geoJSON(data,{
+          style:federalFeatureStyle,
+          onEachFeature:(feature,featureLayer)=>{
+            mapState.federalFeatures.push({feature,layer:featureLayer,region:source.region});
+            featureLayer.bindTooltip(federalTooltip(feature),{sticky:true,direction:"auto",opacity:0.98});
+            featureLayer.on("mouseover",()=>featureLayer.setStyle({weight:2,color:"#ffffff",fillOpacity:0.96}));
+            featureLayer.on("mouseout",()=>featureLayer.setStyle(federalFeatureStyle(feature)));
+            featureLayer.on("click",event=>{
+              const row=federalFeatureRow(feature);
+              if(row)selectFederalMapRow(row);
+              else{
+                const message=feature._atlasBoundaryProxy?"This is a reference-only boundary because an earlier digital delimitation is not available.": "No direct source-seat code match; consult the original constituency table.";
+                featureLayer.bindPopup("<b>"+esc(featureName(feature,"federal"))+"</b><br>"+message).openPopup(event.latlng);
+              }
+            });
+          }
+        }).addTo(mapState.federalMap);
+        mapState.federalLayers.push(layer);mapState.federalVintages.push(source);
+      }catch(error){failures.push(source.label+" "+source.year+": "+error.message);}
+    }
+    if(token!==state.federalLoadToken)return;
+    if(mapState.federalFeatures.length){
+      const group=L.featureGroup(mapState.federalLayers);
+      if(group.getBounds().isValid())mapState.federalMap.fitBounds(group.getBounds(),{padding:[18,18]});
+      updateFederalMap();
+      if(failures.length)setMapMessage("federalMapNote",$("federalMapNote").textContent+" Boundary load warning: "+failures.join(" | "),true);
+    }else{
+      setMapMessage("federalMapNote","Historical boundary layers could not be loaded. "+failures.join(" | "),true);
+    }
+    setTimeout(()=>mapState.federalMap.invalidateSize(),80);
+  }
+  async function renderStateMap(cfg,dataset,token){
+    if(!window.L)return;
+    if(!mapState.stateMap){
+      mapState.stateMap=L.map("stateMap",{preferCanvas:true,scrollWheelZoom:true}).setView([4.2,102.2],7);
+      addBaseTiles(mapState.stateMap);
+    }
+    const source=boundaryDescriptor("dun","peninsular",dataset.year);
+    if(!source){setMapMessage("stateMapNote","No published DUN boundary vintage is recorded for this election.",true);return;}
+    try{
+      const data=await loadBoundary(source.url);
+      if(token!==state.stateLoadToken)return;
+      data.features.forEach(feature=>{feature._atlasBoundaryProxy=source.proxy;feature._atlasBoundaryYear=source.year;});
+      if(mapState.stateLayer){mapState.stateMap.removeLayer(mapState.stateLayer);mapState.stateLayer=null;}
+      mapState.stateFeatures=[];mapState.currentState=cfg.name;mapState.stateVintage=source;
+      $("stateMapTitle").textContent=cfg.name+" DUN constituency map";
+      const target=canonicalState(cfg.name);
+      mapState.stateLayer=L.geoJSON(data,{
+        filter:feature=>featureState(feature)===target,
+        style:stateFeatureStyle,
+        onEachFeature:(feature,layer)=>{
+          mapState.stateFeatures.push({feature,layer});
+          layer.bindTooltip(stateTooltip(feature),{sticky:true,direction:"auto",opacity:0.98});
+          layer.on("mouseover",()=>layer.setStyle({weight:2,color:"#ffffff",fillOpacity:0.97}));
+          layer.on("mouseout",()=>layer.setStyle(stateFeatureStyle(feature)));
+          layer.on("click",event=>{
+            const row=stateFeatureRow(feature);
+            if(row)selectStateMapRow(row);
+            else{
+              const message=source.proxy?"Approximate boundary reference only; the earliest published digitised layer is 1958.":"No direct DUN-code match. The original source-seat result remains available in the table.";
+              layer.bindPopup("<b>"+esc(featureName(feature,"state"))+"</b><br>"+message).openPopup(event.latlng);
+            }
+          });
+        }
+      }).addTo(mapState.stateMap);
+      const bounds=mapState.stateLayer.getBounds();
+      if(bounds.isValid())mapState.stateMap.fitBounds(bounds,{padding:[22,22]});
+      updateStateMap();
+      setTimeout(()=>mapState.stateMap.invalidateSize(),100);
+    }catch(error){
+      if(token===state.stateLoadToken)setMapMessage("stateMapNote","Could not load "+source.label+" "+source.year+" DUN boundaries: "+error.message,true);
+    }
+  }
+  function initMaps(){
+    if(!window.L){
+      setMapMessage("federalMapNote","Leaflet could not load. Check the map library connection.",true);
+      setMapMessage("stateMapNote","Leaflet could not load. Check the map library connection.",true);
+      return;
+    }
+    if(!mapState.federalMap){
+      mapState.federalMap=L.map("federalMap",{preferCanvas:true,scrollWheelZoom:true}).setView([4.1,109.2],5);
+      addBaseTiles(mapState.federalMap);
+    }
+    const federalReset=$("federalResetMap");
+    if(federalReset)federalReset.addEventListener("click",()=>mapState.federalMap.fitBounds(L.latLngBounds([[0.7,99.5],[7.5,119.8]]),{padding:[15,15]}));
+    const stateReset=$("stateResetMap");
+    if(stateReset)stateReset.addEventListener("click",()=>{if(mapState.stateLayer&&mapState.stateLayer.getBounds().isValid())mapState.stateMap.fitBounds(mapState.stateLayer.getBounds(),{padding:[22,22]});});
   }
   function renderMapLegend(id,rows,showResults){
     const el=$(id);if(!el)return;
@@ -351,7 +505,7 @@
     try{
       const response=await fetch("./data/federal/source/"+year+".csv");if(!response.ok)throw new Error("Source CSV request returned HTTP "+response.status+".");
       const csv=await response.text();if(token!==state.federalLoadToken)return;
-      state.rows=normalizeFederalCSV(csv,Number(year));renderStats(state.rows,election);renderPartyChart(state.rows);renderRows();renderDetail();updateFederalMap();
+      state.rows=normalizeFederalCSV(csv,Number(year));renderStats(state.rows,election);renderPartyChart(state.rows);renderRows();renderDetail();await renderFederalMap(token);
       $("federalStatus").textContent="Loaded "+state.rows.length+" constituency records · source import, validation in progress.";
     }catch(error){if(token!==state.federalLoadToken)return;$("federalStatus").textContent="Could not load this election: "+error.message;$("federalStatus").classList.add("error");$("federalRows").innerHTML='<tr><td colspan="6" class="empty-cell">The source file could not be loaded.</td></tr>';}
   }
@@ -435,9 +589,9 @@
   }
   async function init(){
     try{
-      const responses=await Promise.all([fetch("./data/federal/elections.json"),fetch("./data/states/manifest.json")]);
-      if(!responses[0].ok||!responses[1].ok)throw new Error("Could not load the project data manifests.");
-      state.federal=await responses[0].json();state.stateManifest=await responses[1].json();populateSelects();
+      const responses=await Promise.all([fetch("./data/federal/elections.json"),fetch("./data/states/manifest.json"),fetch("./data/boundaries/catalogue.json")]);
+      if(!responses[0].ok||!responses[1].ok||!responses[2].ok)throw new Error("Could not load the project data manifests.");
+      state.federal=await responses[0].json();state.stateManifest=await responses[1].json();state.boundaries=await responses[2].json();populateSelects();
       $("federalMode").addEventListener("click",()=>setMode("federal"));$("stateMode").addEventListener("click",()=>setMode("state"));
       $("federalYear").addEventListener("change",e=>loadFederal(e.target.value));$("federalSearch").addEventListener("input",renderRows);$("stateSelect").addEventListener("change",renderState);$("stateYear").addEventListener("change",e=>{const cfg=state.stateManifest.find(s=>s.name===$("stateSelect").value);if(cfg)loadStateResults(e.target.value,cfg);});$("stateSearch").addEventListener("input",renderStateRows);
       initMaps();await loadFederal(state.year);
