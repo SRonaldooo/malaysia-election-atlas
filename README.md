@@ -45,15 +45,19 @@ Not every state held a DUN election in every federal general-election year. The 
 ├── app/
 │   ├── app.js
 │   └── styles.css
+├── scripts/
+│   ├── build_data.py             # Standard-library source normalizer and audit
+│   └── test_build_data.py        # Unit tests for the build pipeline
 ├── data/
+│   ├── build/                    # Generated JSON and validation report (git-ignored)
 │   ├── federal/
 │   │   ├── elections.json
 │   │   ├── coverage.json
-│   │   └── source/              # Federal source CSVs, 1955–2022
+│   │   └── source/               # Preserved federal source CSVs, 1955–2022
 │   └── states/
 │       ├── manifest.json
-│       ├── history/             # Normalized Sabah and Sarawak historical results
-│       └── source/              # Shared Peninsular DUN CSVs and special state files
+│       ├── history/              # Preserved normalized Sabah and Sarawak source data
+│       └── source/               # Preserved Peninsular DUN CSVs and special state files
 ├── states/
 │   ├── sabah/                   # Historical data + standalone atlas
 │   └── sarawak/                 # Historical data + standalone atlas
@@ -83,21 +87,37 @@ This project preserves original source-seat data and uses documented predecessor
 
 The shared state screen now handles all 13 states consistently. The separate Sabah and Sarawak research atlases remain available as supplementary deep dives for predecessor-seat history, crosswalks and the Sarawak nomination snapshot. Shared Leaflet map layers and external dependencies are documented in [methodology/map-boundaries.md](methodology/map-boundaries.md). See `states/sabah/README.md` and `states/sarawak/README.md`.
 
+## Build-time data normalization and validation
+
+The original source files are preserved under `data/federal/source/`, `data/states/source/` and `data/states/history/`. The browser does not parse those mixed source formats. Instead, a standard-library Python build step compiles them into one consistent JSON row schema under `data/build/`:
+
+- Federal datasets: `data/build/federal/{year}.json`.
+- State datasets: `data/build/states/{state-slug}/{year}.json`.
+- Audit summary: `data/build/validation-report.json`.
+
+The generated directory is intentionally git-ignored and recreated on every build. The pipeline does not rewrite, merge or estimate election results. It checks required source columns, required files, non-empty dataset coverage, duplicate constituency codes and arithmetic consistency where the source provides enough vote data. Arithmetic and duplicate-code discrepancies are reported as warnings with examples; they are not silently corrected and do not automatically fail deployment. Missing files, incompatible schemas, empty configured datasets, failed unit tests or a failed build stop deployment.
+
+Run the build and tests before starting the local site:
+
+```bash
+python scripts/build_data.py
+python -m unittest discover -s scripts -p "test_*.py" -v
+python -m http.server 8000
+```
+
+Then open http://localhost:8000. GitHub Actions runs the same build and tests before publishing GitHub Pages. The published frontend remains a static site and has no Python runtime dependency.
+
+The audit report is a reproducibility and quality-control aid, not an independent audit against SPR gazetted returns. Boundary GeoJSON remains a separately documented runtime dependency; automated geometry-join auditing is still future work.
+
 ## Deploy with GitHub Pages
 
 1. Open the repository's **Settings → Pages**.
 2. Under **Build and deployment → Source**, choose **GitHub Actions**.
-3. The workflow in `.github/workflows/pages.yml` deploys the static website when commits reach `main`.
+3. The workflow in `.github/workflows/pages.yml` builds and audits the JSON datasets, runs the normalizer tests, then deploys the static website when commits reach `main`.
 
 The repository is deployed through GitHub Actions. The published site is [malaysia-election-atlas](https://sronaldooo.github.io/malaysia-election-atlas/).
 
-The site can also be run locally through an HTTP server:
-
-```bash
-python -m http.server 8000
-```
-
-Open http://localhost:8000.
+For local development, first run the build and test commands above, then start the HTTP server at http://localhost:8000.
 
 ## Roadmap
 
