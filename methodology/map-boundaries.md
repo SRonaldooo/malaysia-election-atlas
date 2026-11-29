@@ -38,8 +38,9 @@ The boundary vintage schedule is stored in `data/boundaries/catalogue.json` so t
 
 1. Select the most recent published boundary vintage on or before the election year.
 2. Join results using normalized original constituency codes (for example, `N. 1` and `N.01` are treated as the same identifier).
-3. The shared national explorer currently joins map features to results by normalized original constituency code only. It does not use fuzzy or name-based fallback; records without a direct code match remain visible in the results table while the corresponding polygon stays neutral.
-4. Colour only a polygon that has a direct match to an original result from that election. Unmatched polygons remain neutral.
+3. The shared explorer joins by normalized original constituency code by default. It does not use fuzzy matching.
+4. One documented exception applies to the 1955 Federal Legislative Council election: the source uses legacy `NO. x` constituency identifiers, while the 1954 parliamentary boundary layer uses `P.xxx` codes. For that election only, the app permits an exact, unique constituency-name match. The 52 source seat names match the 52 boundary features one-to-one; ambiguous or unmatched names remain neutral.
+5. Colour only a polygon that has a direct code match or this documented exact-name match to an original result from that election. Unmatched polygons remain neutral.
 5. Do not add or prorate votes across predecessor constituencies to fabricate totals for later boundaries.
 6. Retain predecessor-seat analysis in the detail panel. It explains how a modern seat relates to older seats, but is not a substitute for an election-year map.
 
