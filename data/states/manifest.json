@@ -2,84 +2,1180 @@
   {
     "name": "Perlis",
     "slug": "perlis",
-    "status": "pending",
-    "years": [],
-    "yearsLabel": "Election-year coverage not yet imported"
+    "status": "results",
+    "datasets": [
+      {
+        "key": "1955",
+        "year": 1955,
+        "label": "1955 State Election",
+        "file": "source/1955-perlis.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1959",
+        "year": 1959,
+        "label": "1959 State Election",
+        "file": "source/1959.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1964",
+        "year": 1964,
+        "label": "1964 State Election",
+        "file": "source/1964.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969 State Election",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1974",
+        "year": 1974,
+        "label": "1974 State Election",
+        "file": "source/1974.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1978",
+        "year": 1978,
+        "label": "1978 State Election",
+        "file": "source/1978.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1982",
+        "year": 1982,
+        "label": "1982 State Election",
+        "file": "source/1982.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1986",
+        "year": 1986,
+        "label": "1986 State Election",
+        "file": "source/1986.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1990",
+        "year": 1990,
+        "label": "1990 State Election",
+        "file": "source/1990.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1995",
+        "year": 1995,
+        "label": "1995 State Election",
+        "file": "source/1995.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1999",
+        "year": 1999,
+        "label": "1999 State Election",
+        "file": "source/1999.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2013",
+        "year": 2013,
+        "label": "2013 State Election",
+        "file": "source/2013.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2018",
+        "year": 2018,
+        "label": "2018 State Election",
+        "file": "source/2018.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2022",
+        "year": 2022,
+        "label": "2022 State Election",
+        "file": "source/2022.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      }
+    ],
+    "summary": "Results explorer available for 14 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Kedah",
     "slug": "kedah",
-    "status": "pending",
-    "years": [],
-    "yearsLabel": "Election-year coverage not yet imported"
+    "status": "results",
+    "datasets": [
+      {
+        "key": "1955",
+        "year": 1955,
+        "label": "1955 State Election",
+        "file": "source/1955-kedah.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1959",
+        "year": 1959,
+        "label": "1959 State Election",
+        "file": "source/1959.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1964",
+        "year": 1964,
+        "label": "1964 State Election",
+        "file": "source/1964.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969 State Election",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1974",
+        "year": 1974,
+        "label": "1974 State Election",
+        "file": "source/1974.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1978",
+        "year": 1978,
+        "label": "1978 State Election",
+        "file": "source/1978.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1982",
+        "year": 1982,
+        "label": "1982 State Election",
+        "file": "source/1982.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1986",
+        "year": 1986,
+        "label": "1986 State Election",
+        "file": "source/1986.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1990",
+        "year": 1990,
+        "label": "1990 State Election",
+        "file": "source/1990.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1995",
+        "year": 1995,
+        "label": "1995 State Election",
+        "file": "source/1995.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1999",
+        "year": 1999,
+        "label": "1999 State Election",
+        "file": "source/1999.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2013",
+        "year": 2013,
+        "label": "2013 State Election",
+        "file": "source/2013.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2018",
+        "year": 2018,
+        "label": "2018 State Election",
+        "file": "source/2018.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2023",
+        "year": 2023,
+        "label": "2023 State Election",
+        "file": "source/2023.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      }
+    ],
+    "summary": "Results explorer available for 14 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Kelantan",
     "slug": "kelantan",
-    "status": "pending",
-    "years": [],
-    "yearsLabel": "Election-year coverage not yet imported"
+    "status": "results",
+    "datasets": [
+      {
+        "key": "1955",
+        "year": 1955,
+        "label": "1955 State Election",
+        "file": "source/1955-kelantan.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1959",
+        "year": 1959,
+        "label": "1959 State Election",
+        "file": "source/1959.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1964",
+        "year": 1964,
+        "label": "1964 State Election",
+        "file": "source/1964.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969 State Election",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1974",
+        "year": 1974,
+        "label": "1974 State Election",
+        "file": "source/1974.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1978",
+        "year": 1978,
+        "label": "1978 State Election",
+        "file": "source/1978-kelantan.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1982",
+        "year": 1982,
+        "label": "1982 State Election",
+        "file": "source/1982.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1986",
+        "year": 1986,
+        "label": "1986 State Election",
+        "file": "source/1986.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1990",
+        "year": 1990,
+        "label": "1990 State Election",
+        "file": "source/1990.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1995",
+        "year": 1995,
+        "label": "1995 State Election",
+        "file": "source/1995.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1999",
+        "year": 1999,
+        "label": "1999 State Election",
+        "file": "source/1999.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2013",
+        "year": 2013,
+        "label": "2013 State Election",
+        "file": "source/2013.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2018",
+        "year": 2018,
+        "label": "2018 State Election",
+        "file": "source/2018.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2023",
+        "year": 2023,
+        "label": "2023 State Election",
+        "file": "source/2023.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      }
+    ],
+    "summary": "Results explorer available for 14 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Terengganu",
     "slug": "terengganu",
-    "status": "pending",
-    "years": [],
-    "yearsLabel": "Election-year coverage not yet imported"
+    "status": "results",
+    "datasets": [
+      {
+        "key": "1954",
+        "year": 1954,
+        "label": "1954 State Election",
+        "file": "source/1954-terengganu.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1959",
+        "year": 1959,
+        "label": "1959 State Election",
+        "file": "source/1959.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1964",
+        "year": 1964,
+        "label": "1964 State Election",
+        "file": "source/1964.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969 State Election",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1974",
+        "year": 1974,
+        "label": "1974 State Election",
+        "file": "source/1974.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1978",
+        "year": 1978,
+        "label": "1978 State Election",
+        "file": "source/1978.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1982",
+        "year": 1982,
+        "label": "1982 State Election",
+        "file": "source/1982.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1986",
+        "year": 1986,
+        "label": "1986 State Election",
+        "file": "source/1986.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1990",
+        "year": 1990,
+        "label": "1990 State Election",
+        "file": "source/1990.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1995",
+        "year": 1995,
+        "label": "1995 State Election",
+        "file": "source/1995.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1999",
+        "year": 1999,
+        "label": "1999 State Election",
+        "file": "source/1999.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2013",
+        "year": 2013,
+        "label": "2013 State Election",
+        "file": "source/2013.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2018",
+        "year": 2018,
+        "label": "2018 State Election",
+        "file": "source/2018.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2023",
+        "year": 2023,
+        "label": "2023 State Election",
+        "file": "source/2023.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      }
+    ],
+    "summary": "Results explorer available for 14 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Pulau Pinang",
     "slug": "pulau-penang",
-    "status": "pending",
-    "years": [],
-    "yearsLabel": "Election-year coverage not yet imported"
+    "status": "results",
+    "datasets": [
+      {
+        "key": "1955",
+        "year": 1955,
+        "label": "1955 State Election",
+        "file": "source/1955-pulau-penang.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1959",
+        "year": 1959,
+        "label": "1959 State Election",
+        "file": "source/1959.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1964",
+        "year": 1964,
+        "label": "1964 State Election",
+        "file": "source/1964.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969 State Election",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1974",
+        "year": 1974,
+        "label": "1974 State Election",
+        "file": "source/1974.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1978",
+        "year": 1978,
+        "label": "1978 State Election",
+        "file": "source/1978.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1982",
+        "year": 1982,
+        "label": "1982 State Election",
+        "file": "source/1982.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1986",
+        "year": 1986,
+        "label": "1986 State Election",
+        "file": "source/1986.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1990",
+        "year": 1990,
+        "label": "1990 State Election",
+        "file": "source/1990.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1995",
+        "year": 1995,
+        "label": "1995 State Election",
+        "file": "source/1995.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1999",
+        "year": 1999,
+        "label": "1999 State Election",
+        "file": "source/1999.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2013",
+        "year": 2013,
+        "label": "2013 State Election",
+        "file": "source/2013.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2018",
+        "year": 2018,
+        "label": "2018 State Election",
+        "file": "source/2018.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2023",
+        "year": 2023,
+        "label": "2023 State Election",
+        "file": "source/2023.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      }
+    ],
+    "summary": "Results explorer available for 14 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Perak",
     "slug": "perak",
-    "status": "pending",
-    "years": [],
-    "yearsLabel": "Election-year coverage not yet imported"
+    "status": "results",
+    "datasets": [
+      {
+        "key": "1955",
+        "year": 1955,
+        "label": "1955 State Election",
+        "file": "source/1955-perak.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1959",
+        "year": 1959,
+        "label": "1959 State Election",
+        "file": "source/1959.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1964",
+        "year": 1964,
+        "label": "1964 State Election",
+        "file": "source/1964.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969 State Election",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1974",
+        "year": 1974,
+        "label": "1974 State Election",
+        "file": "source/1974.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1978",
+        "year": 1978,
+        "label": "1978 State Election",
+        "file": "source/1978.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1982",
+        "year": 1982,
+        "label": "1982 State Election",
+        "file": "source/1982.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1986",
+        "year": 1986,
+        "label": "1986 State Election",
+        "file": "source/1986.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1990",
+        "year": 1990,
+        "label": "1990 State Election",
+        "file": "source/1990.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1995",
+        "year": 1995,
+        "label": "1995 State Election",
+        "file": "source/1995.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1999",
+        "year": 1999,
+        "label": "1999 State Election",
+        "file": "source/1999.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2013",
+        "year": 2013,
+        "label": "2013 State Election",
+        "file": "source/2013.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2018",
+        "year": 2018,
+        "label": "2018 State Election",
+        "file": "source/2018.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2022",
+        "year": 2022,
+        "label": "2022 State Election",
+        "file": "source/2022.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      }
+    ],
+    "summary": "Results explorer available for 14 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Selangor",
     "slug": "selangor",
-    "status": "pending",
-    "years": [],
-    "yearsLabel": "Election-year coverage not yet imported"
+    "status": "results",
+    "datasets": [
+      {
+        "key": "1955",
+        "year": 1955,
+        "label": "1955 State Election",
+        "file": "source/1955-selangor.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1959",
+        "year": 1959,
+        "label": "1959 State Election",
+        "file": "source/1959.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1964",
+        "year": 1964,
+        "label": "1964 State Election",
+        "file": "source/1964.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969 State Election",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1974",
+        "year": 1974,
+        "label": "1974 State Election",
+        "file": "source/1974.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1978",
+        "year": 1978,
+        "label": "1978 State Election",
+        "file": "source/1978.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1982",
+        "year": 1982,
+        "label": "1982 State Election",
+        "file": "source/1982.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1986",
+        "year": 1986,
+        "label": "1986 State Election",
+        "file": "source/1986.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1990",
+        "year": 1990,
+        "label": "1990 State Election",
+        "file": "source/1990.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1995",
+        "year": 1995,
+        "label": "1995 State Election",
+        "file": "source/1995.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1999",
+        "year": 1999,
+        "label": "1999 State Election",
+        "file": "source/1999.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2013",
+        "year": 2013,
+        "label": "2013 State Election",
+        "file": "source/2013.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2018",
+        "year": 2018,
+        "label": "2018 State Election",
+        "file": "source/2018.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2023",
+        "year": 2023,
+        "label": "2023 State Election",
+        "file": "source/2023.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      }
+    ],
+    "summary": "Results explorer available for 14 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Negeri Sembilan",
     "slug": "negeri-sembilan",
-    "status": "pending",
-    "years": [],
-    "yearsLabel": "Election-year coverage not yet imported"
+    "status": "results",
+    "datasets": [
+      {
+        "key": "1955",
+        "year": 1955,
+        "label": "1955 State Election",
+        "file": "source/1955-negeri-sembilan.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1959",
+        "year": 1959,
+        "label": "1959 State Election",
+        "file": "source/1959.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1964",
+        "year": 1964,
+        "label": "1964 State Election",
+        "file": "source/1964.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969 State Election",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1974",
+        "year": 1974,
+        "label": "1974 State Election",
+        "file": "source/1974.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1978",
+        "year": 1978,
+        "label": "1978 State Election",
+        "file": "source/1978.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1982",
+        "year": 1982,
+        "label": "1982 State Election",
+        "file": "source/1982.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1986",
+        "year": 1986,
+        "label": "1986 State Election",
+        "file": "source/1986.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1990",
+        "year": 1990,
+        "label": "1990 State Election",
+        "file": "source/1990.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1995",
+        "year": 1995,
+        "label": "1995 State Election",
+        "file": "source/1995.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1999",
+        "year": 1999,
+        "label": "1999 State Election",
+        "file": "source/1999.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2013",
+        "year": 2013,
+        "label": "2013 State Election",
+        "file": "source/2013.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2018",
+        "year": 2018,
+        "label": "2018 State Election",
+        "file": "source/2018.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2023",
+        "year": 2023,
+        "label": "2023 State Election",
+        "file": "source/2023.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2026",
+        "year": 2026,
+        "label": "2026 State Election",
+        "file": "source/2026-negeri-sembilan.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      }
+    ],
+    "summary": "Results explorer available for 15 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Melaka",
     "slug": "melaka",
-    "status": "pending",
-    "years": [],
-    "yearsLabel": "Election-year coverage not yet imported"
+    "status": "results",
+    "datasets": [
+      {
+        "key": "1955",
+        "year": 1955,
+        "label": "1955 State Election",
+        "file": "source/1955-melaka.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1959",
+        "year": 1959,
+        "label": "1959 State Election",
+        "file": "source/1959.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1964",
+        "year": 1964,
+        "label": "1964 State Election",
+        "file": "source/1964.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969 State Election",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1974",
+        "year": 1974,
+        "label": "1974 State Election",
+        "file": "source/1974.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1978",
+        "year": 1978,
+        "label": "1978 State Election",
+        "file": "source/1978.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1982",
+        "year": 1982,
+        "label": "1982 State Election",
+        "file": "source/1982.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1986",
+        "year": 1986,
+        "label": "1986 State Election",
+        "file": "source/1986.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1990",
+        "year": 1990,
+        "label": "1990 State Election",
+        "file": "source/1990.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1995",
+        "year": 1995,
+        "label": "1995 State Election",
+        "file": "source/1995.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1999",
+        "year": 1999,
+        "label": "1999 State Election",
+        "file": "source/1999.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2013",
+        "year": 2013,
+        "label": "2013 State Election",
+        "file": "source/2013.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2018",
+        "year": 2018,
+        "label": "2018 State Election",
+        "file": "source/2018.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2026",
+        "year": 2026,
+        "label": "2026 State Election",
+        "file": "source/2026-melaka.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      }
+    ],
+    "summary": "Results explorer available for 14 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Johor",
     "slug": "johor",
-    "status": "pending",
-    "years": [],
-    "yearsLabel": "Election-year coverage not yet imported"
+    "status": "results",
+    "datasets": [
+      {
+        "key": "1954",
+        "year": 1954,
+        "label": "1954 State Election",
+        "file": "source/1954-johor.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1959",
+        "year": 1959,
+        "label": "1959 State Election",
+        "file": "source/1959.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1964",
+        "year": 1964,
+        "label": "1964 State Election",
+        "file": "source/1964.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969 State Election",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1974",
+        "year": 1974,
+        "label": "1974 State Election",
+        "file": "source/1974.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1978",
+        "year": 1978,
+        "label": "1978 State Election",
+        "file": "source/1978.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1982",
+        "year": 1982,
+        "label": "1982 State Election",
+        "file": "source/1982.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1986",
+        "year": 1986,
+        "label": "1986 State Election",
+        "file": "source/1986.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1990",
+        "year": 1990,
+        "label": "1990 State Election",
+        "file": "source/1990.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1995",
+        "year": 1995,
+        "label": "1995 State Election",
+        "file": "source/1995.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1999",
+        "year": 1999,
+        "label": "1999 State Election",
+        "file": "source/1999.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2013",
+        "year": 2013,
+        "label": "2013 State Election",
+        "file": "source/2013.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2018",
+        "year": 2018,
+        "label": "2018 State Election",
+        "file": "source/2018.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2026",
+        "year": 2026,
+        "label": "2026 State Election",
+        "file": "source/2026-johor.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      }
+    ],
+    "summary": "Results explorer available for 14 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Pahang",
     "slug": "pahang",
-    "status": "pending",
-    "years": [],
-    "yearsLabel": "Election-year coverage not yet imported"
+    "status": "results",
+    "datasets": [
+      {
+        "key": "1955",
+        "year": 1955,
+        "label": "1955 State Election",
+        "file": "source/1955-pahang.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1959",
+        "year": 1959,
+        "label": "1959 State Election",
+        "file": "source/1959.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1964",
+        "year": 1964,
+        "label": "1964 State Election",
+        "file": "source/1964.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1969",
+        "year": 1969,
+        "label": "1969 State Election",
+        "file": "source/1969.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1974",
+        "year": 1974,
+        "label": "1974 State Election",
+        "file": "source/1974.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1978",
+        "year": 1978,
+        "label": "1978 State Election",
+        "file": "source/1978.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1982",
+        "year": 1982,
+        "label": "1982 State Election",
+        "file": "source/1982.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1986",
+        "year": 1986,
+        "label": "1986 State Election",
+        "file": "source/1986.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1990",
+        "year": 1990,
+        "label": "1990 State Election",
+        "file": "source/1990.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1995",
+        "year": 1995,
+        "label": "1995 State Election",
+        "file": "source/1995.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "1999",
+        "year": 1999,
+        "label": "1999 State Election",
+        "file": "source/1999.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2013",
+        "year": 2013,
+        "label": "2013 State Election",
+        "file": "source/2013.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2018",
+        "year": 2018,
+        "label": "2018 State Election",
+        "file": "source/2018.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      },
+      {
+        "key": "2022",
+        "year": 2022,
+        "label": "2022 State Election",
+        "file": "source/2022.csv",
+        "source": "Tindak Malaysia — HISTORICAL-ELECTION-RESULTS"
+      }
+    ],
+    "summary": "Results explorer available for 14 source election datasets. Maps and full boundary lineage are being integrated."
   },
   {
     "name": "Sabah",
     "slug": "sabah",
-    "status": "available",
+    "status": "atlas",
     "years": [
       1967,
       1971,
@@ -97,12 +1193,13 @@
       2020,
       2025
     ],
-    "yearsLabel": "DUN results: 1967–2025 · 15 election years"
+    "yearsLabel": "DUN results: 1967–2025 · 15 election years",
+    "summary": "Migrated interactive atlas with candidate-level results and redelineation crosswalks."
   },
   {
     "name": "Sarawak",
     "slug": "sarawak",
-    "status": "available",
+    "status": "atlas",
     "years": [
       1979,
       1983,
@@ -115,6 +1212,7 @@
       2016,
       2021
     ],
-    "yearsLabel": "DUN results: 1979–2021 · 10 election years; 2026 nomination snapshot"
+    "yearsLabel": "DUN results: 1979–2021 · 10 election years; 2026 nomination snapshot",
+    "summary": "Migrated interactive atlas with historical predecessor-seat links and the 2026 nomination snapshot."
   }
 ]

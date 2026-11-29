@@ -1,7 +1,7 @@
 "use strict";
 (function(){
   const $ = id => document.getElementById(id);
-  const state = {mode:"federal",federal:[],stateManifest:[],rows:[],selectedCode:null,year:2022};
+  const state = {mode:"federal",federal:[],stateManifest:[],rows:[],selectedCode:null,year:2022,stateRows:[],stateSelectedCode:null,stateSelectedYear:null};
   const STATES = ["Perlis","Kedah","Kelantan","Terengganu","Pulau Pinang","Perak","Selangor","Negeri Sembilan","Melaka","Johor","Pahang","Sabah","Sarawak"];
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
   function num(value){if(value==null||String(value).trim()==="")return null;const n=Number(String(value).replace(/,/g,"").replace(/%/g,"").trim());return Number.isFinite(n)?n:null;}
@@ -27,31 +27,36 @@
     return rows.filter(r=>r.some(v=>String(v).trim()!==""));
   }
   function findHeader(headers,choices){for(const choice of choices){const ix=headers.findIndex(h=>h.trim().toUpperCase()===choice.toUpperCase());if(ix>=0)return ix;}return -1;}
-  function normalizeFederalCSV(text,year){
+  function normalizeFederalCSV(text,year,kind){
     const matrix=parseCSV(text);if(matrix.length<2)throw new Error("The source file contains no constituency rows.");
     const headers=matrix[0].map(h=>String(h).trim());
-    const codeIx=findHeader(headers,["PARLIAMENTARY CONSTITUENCY CODE","FEDERAL LEGISLATIVE CONSTITUENCY CODE","UNIQUE CODE"]);
-    const nameIx=findHeader(headers,["PARLIAMENTARY CONSTITUENCY NAME","FEDERAL LEGISLATIVE COUNCIL CONSTITUENCY NAME"]);
+    const isState=kind==="state";
+    const codeIx=findHeader(headers,isState?["STATE CONSTITUENCY CODE","DUN CONSTITUENCY CODE","UNIQUE CODE"]:["PARLIAMENTARY CONSTITUENCY CODE","FEDERAL LEGISLATIVE CONSTITUENCY CODE","UNIQUE CODE"]);
+    const nameIx=findHeader(headers,isState?["STATE CONSTITUENCY NAME","DUN CONSTITUENCY NAME","STATE CONSTITUENCY"]:["PARLIAMENTARY CONSTITUENCY NAME","FEDERAL LEGISLATIVE COUNCIL CONSTITUENCY NAME"]);
+    const parentCodeIx=findHeader(headers,["PARLIAMENTARY CONSTITUENCY CODE","PARLIAMENTARY CODE"]);
+    const parentNameIx=findHeader(headers,["PARLIAMENTARY CONSTITUENCY NAME","PARLIAMENTARY NAME","PARLIAMENTARY SEAT"]);
     const stateIx=findHeader(headers,["STATE"]),winnerIx=findHeader(headers,["WINNING PARTY"]),majorityIx=findHeader(headers,["WINNING MAJORITY"]);
     const turnoutIx=findHeader(headers,["TURNOUT (%)","TURNOUT"]),electorateIx=findHeader(headers,["TOTAL ELECTORATE"]);
     const validIx=findHeader(headers,["TOTAL VALID VOTES"]),uncontestedIx=findHeader(headers,["UNCONTESTED VICTORY"]);
-    const candidateFields=headers.map((h,i)=>({h,i})).filter(x=>/ CANDIDATE$/i.test(x.h)&&!/^WINNING CANDIDATE$/i.test(x.h));
+    const candidateFields=headers.map((h,i)=>({h,i})).filter(x=>/ CANDIDATE(?: NAME)?$/i.test(x.h));
+    const normHeader=s=>String(s||"").trim().toUpperCase().replace(/\\s+/g," ").replace(/\\.$/,"");
     const rows=[];
     for(let r=1;r<matrix.length;r++){
       const raw=matrix[r];if(!raw||!raw.some(v=>String(v).trim()!==""))continue;
       const cell=ix=>ix>=0?String(raw[ix]==null?"":raw[ix]).trim():"";
-      const winner=cell(winnerIx);const candidates=[];
+      const winner=cell(winnerIx),candidates=[];
       for(const f of candidateFields){
-        const name=cell(f.i);if(!name)continue;
-        const party=f.h.replace(/ CANDIDATE$/i,"").trim();
-        const voteIx=headers.findIndex(h=>h.trim().toUpperCase()===(party+" VOTE").toUpperCase()||h.trim().toUpperCase()===(party+" VOTES").toUpperCase());
-        candidates.push({name:name,party:party,votes:num(voteIx>=0?cell(voteIx):null)});
+        const candidateName=cell(f.i);if(!candidateName)continue;
+        const party=f.h.replace(/ CANDIDATE(?: NAME)?$/i,"").replace(/\\.$/,"").trim();
+        const p=normHeader(party);
+        const voteIx=headers.findIndex(h=>{const n=normHeader(h);return n===p+" VOTE"||n===p+" CANDIDATE VOTE";});
+        candidates.push({name:candidateName,party:party,votes:num(voteIx>=0?cell(voteIx):null)});
       }
       const winningGroup=groupParty(winner).toUpperCase();
       let winnerCandidate=candidates.find(c=>c.party.toUpperCase()===winningGroup);
       if(!winnerCandidate&&candidates.length){const withVotes=candidates.filter(c=>c.votes!=null).sort((a,b)=>b.votes-a.votes);winnerCandidate=withVotes[0]||candidates[0];}
-      const code=cell(codeIx)||"Seat "+r;const name=cell(nameIx)||code;
-      rows.push({id:code,code:code,name:name,state:cell(stateIx),winner:winner,group:groupParty(winner),winnerCandidate:winnerCandidate?winnerCandidate.name:"",majority:num(cell(majorityIx)),turnout:num(cell(turnoutIx)),electorate:num(cell(electorateIx)),validVotes:num(cell(validIx)),uncontested:/^(Y|YES|TRUE|1)$/i.test(cell(uncontestedIx)),candidates:candidates,year:year});
+      const code=cell(codeIx)||"Seat "+r,name=cell(nameIx)||code;
+      rows.push({id:code,code:code,name:name,state:cell(stateIx),parentCode:cell(parentCodeIx),parentName:cell(parentNameIx),winner:winner,group:groupParty(winner),winnerCandidate:winnerCandidate?winnerCandidate.name:"",majority:num(cell(majorityIx)),turnout:num(cell(turnoutIx)),electorate:num(cell(electorateIx)),validVotes:num(cell(validIx)),uncontested:/^(Y|YES|TRUE|1)$/i.test(cell(uncontestedIx)),candidates:candidates,year:year});
     }
     return rows;
   }
@@ -102,16 +107,78 @@
       $("federalStatus").textContent="Loaded "+state.rows.length+" constituency records · source import, validation in progress.";
     }catch(error){$("federalStatus").textContent="Could not load this election: "+error.message;$("federalStatus").classList.add("error");$("federalRows").innerHTML='<tr><td colspan="6" class="empty-cell">The source file could not be loaded.</td></tr>';}
   }
+  function canonicalState(value){
+    const s=String(value||"").trim().toUpperCase().replace(/\\s+/g," ");
+    const aliases={"JOHORE":"JOHOR","PENANG":"PULAU PINANG","PENANG (SETTLEMENT OF)":"PULAU PINANG","PULAU PINANG (SETTLEMENT OF)":"PULAU PINANG","TRENGGANU":"TERENGGANU","NEGRI SEMBILAN":"NEGERI SEMBILAN","MALACCA":"MELAKA","MALACCA (SETTLEMENT OF MALACCA)":"MELAKA"};
+    return aliases[s]||s;
+  }
+  function renderStateStats(rows,dataset){
+    const seats=rows.length,parties=new Set(rows.map(r=>r.group).filter(p=>p&&p!=="Not recorded")).size;
+    const valid=rows.reduce((s,r)=>s+(r.validVotes||0),0),candidates=rows.reduce((s,r)=>s+r.candidates.length,0);
+    const turns=rows.filter(r=>r.turnout!=null),avg=turns.length?turns.reduce((s,r)=>s+r.turnout,0)/turns.length:null;
+    const cards=[["DUN seats in source",fmt(seats)],["Winning labels",fmt(parties)],["Valid votes recorded",fmt(valid||null)],["Candidate entries",fmt(candidates)],["Mean turnout",avg==null?"—":avg.toFixed(2)+"%"]];
+    $("stateStats").innerHTML=cards.map(c=>'<div class="stat-card"><b>'+esc(c[1])+'</b><span>'+esc(c[0])+'</span></div>').join("");
+    $("stateTableSubtitle").textContent=dataset.label+" · "+seats+" source DUN constituencies";
+  }
+  function renderStatePartyChart(rows){
+    const counts={};rows.forEach(r=>{if(r.group&&r.group!=="Not recorded")counts[r.group]=(counts[r.group]||0)+1;});
+    const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+    if(!sorted.length){$("statePartyChart").innerHTML='<p class="muted">No winning-party labels were recorded.</p>';return;}
+    const max=sorted[0][1];
+    $("statePartyChart").innerHTML=sorted.slice(0,12).map(([party,count])=>'<div class="party-row"><span class="party-name" title="'+esc(party)+'">'+esc(party)+'</span><div class="party-track"><div class="party-fill" style="width:'+(count/max*100).toFixed(1)+'%;background:'+partyColour(party)+'"></div></div><span class="party-count">'+count+'</span></div>').join("");
+  }
+  function renderStateRows(){
+    const query=$("stateSearch").value.trim().toLowerCase();
+    const filtered=state.stateRows.filter(r=>[r.code,r.name,r.parentCode,r.parentName,r.state,r.winner,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
+    const visible=filtered.slice(0,500);
+    $("stateRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.stateSelectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span></td><td class="muted-cell">'+esc(r.parentCode?(r.parentCode+" "+r.parentName):"—")+'</td><td><span class="party-pill">'+esc(r.winner||"Not recorded")+'</span></td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="6" class="empty-cell">No DUN results are recorded for this state and election in the selected source file.</td></tr>';
+    $("stateFootnote").textContent="Showing "+visible.length+" of "+filtered.length+" matching original source-seat records. These are not reconstructed on present-day boundaries.";
+    $("stateRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.stateSelectedCode=tr.dataset.code;renderStateRows();renderStateDetail();}));
+  }
+  function renderStateDetail(){
+    const row=state.stateRows.find(r=>r.code===state.stateSelectedCode);
+    if(!row){$("stateDetail").innerHTML='<p class="muted">Choose a DUN row to inspect its candidates.</p>';return;}
+    const candidates=row.candidates.slice().sort((a,b)=>(b.votes||-1)-(a.votes||-1));
+    $("stateDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div><span class="party-pill">'+esc(row.winner||"Winning party not recorded")+'</span>'+
+      '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+
+      (row.uncontested?'<p class="muted">Source marks this constituency as uncontested.</p>':"")+
+      '<div class="candidate-list"><div class="eyebrow">Candidates recorded in source</div>'+
+      (candidates.length?candidates.map(c=>'<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(c.party)+'"></span><div><div class="candidate-name">'+esc(c.name)+'</div><div class="candidate-party">'+esc(c.party)+'</div></div><div class="candidate-votes">'+esc(fmt(c.votes))+'</div></div>').join(""):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'</div>';
+  }
+  async function loadStateResults(key,cfg){
+    const dataset=cfg.datasets.find(d=>d.key===key);if(!dataset)return;
+    state.stateSelectedYear=key;state.stateSelectedCode=null;state.stateRows=[];
+    $("stateStatus").classList.remove("error");$("stateStatus").textContent="Loading "+dataset.label+" source data…";
+    $("stateRows").innerHTML='<tr><td colspan="6" class="empty-cell">Loading source file…</td></tr>';
+    try{
+      const response=await fetch("./data/states/"+dataset.file);if(!response.ok)throw new Error("State source CSV request returned HTTP "+response.status+".");
+      const parsed=normalizeFederalCSV(await response.text(),dataset.year,"state");
+      const wanted=canonicalState(cfg.name);
+      state.stateRows=parsed.filter(r=>canonicalState(r.state)===wanted);
+      renderStateStats(state.stateRows,dataset);renderStatePartyChart(state.stateRows);renderStateRows();renderStateDetail();
+      $("stateStatus").textContent="Loaded "+state.stateRows.length+" DUN constituency records for "+cfg.name+" · "+dataset.label+". Source import; historical boundary and party harmonisation remain in progress.";
+    }catch(error){
+      $("stateStatus").textContent="Could not load this state election: "+error.message;$("stateStatus").classList.add("error");
+      $("stateRows").innerHTML='<tr><td colspan="6" class="empty-cell">The state source file could not be loaded.</td></tr>';
+    }
+  }
   function renderState(){
-    const selected=$("stateSelect").value;const cfg=state.stateManifest.find(s=>s.name===selected);if(!cfg)return;
-    $("stateSummary").innerHTML='<div class="state-summary-card"><div class="state-symbol">MY</div><div><strong>'+esc(cfg.name)+' · Dewan Undangan Negeri</strong><span>'+(cfg.status==="available"?"Interactive atlas migrated into this repository.":"State is registered; historical results and map integration have not yet been imported.")+'</span></div></div>';
-    const pending=$("statePending"),wrap=$("stateAtlasWrap"),frame=$("stateAtlas");
-    if(cfg.status==="available"){
-      pending.classList.add("hidden");wrap.classList.remove("hidden");$("embeddedTitle").textContent=cfg.name+" Election Atlas";$("embeddedMeta").textContent=cfg.yearsLabel||"";
+    const selected=$("stateSelect").value,cfg=state.stateManifest.find(s=>s.name===selected);if(!cfg)return;
+    $("stateSummary").innerHTML='<div class="state-summary-card"><div class="state-symbol">MY</div><div><strong>'+esc(cfg.name)+' · Dewan Undangan Negeri</strong><span>'+esc(cfg.summary||"Explore state election data and original constituency results.")+'</span></div></div>';
+    const pending=$("statePending"),wrap=$("stateAtlasWrap"),frame=$("stateAtlas"),results=$("stateResultsWrap"),yearWrap=$("stateYearWrap");
+    pending.classList.add("hidden");wrap.classList.add("hidden");results.classList.add("hidden");frame.removeAttribute("src");
+    if(cfg.status==="atlas"){
+      yearWrap.classList.add("hidden");wrap.classList.remove("hidden");
+      $("embeddedTitle").textContent=cfg.name+" Election Atlas";$("embeddedMeta").textContent=cfg.yearsLabel||"";
       const src="./states/"+cfg.slug+"/index.html";if(frame.getAttribute("src")!==src)frame.setAttribute("src",src);$("openStandalone").href=src;frame.title=cfg.name+" Election Atlas";
+    }else if(cfg.status==="results"&&Array.isArray(cfg.datasets)&&cfg.datasets.length){
+      yearWrap.classList.remove("hidden");results.classList.remove("hidden");
+      $("stateYear").innerHTML=cfg.datasets.map(d=>'<option value="'+esc(d.key)+'">'+esc(d.label)+'</option>').join("");
+      const preferred=cfg.datasets.find(d=>d.year===2026)||cfg.datasets.find(d=>d.year===2023)||cfg.datasets[cfg.datasets.length-1];
+      $("stateYear").value=preferred.key;loadStateResults(preferred.key,cfg);
     }else{
-      wrap.classList.add("hidden");frame.removeAttribute("src");pending.classList.remove("hidden");
-      pending.innerHTML='<span class="pending-tag">Data integration pending</span><h3>'+esc(cfg.name)+' is on the atlas roadmap</h3><p>This state is already available in the selector, but its election results, historical constituency crosswalks and boundary layer have not yet been imported into the unified project. Historical coverage and boundary limitations will be documented before comparisons are enabled.</p><p class="muted">No election results are displayed for this state yet; nothing has been estimated or filled with placeholder figures.</p>';
+      yearWrap.classList.add("hidden");pending.classList.remove("hidden");
+      pending.innerHTML='<span class="pending-tag">Data integration pending</span><h3>'+esc(cfg.name)+' data is not yet available in the shared explorer</h3><p>Its results, constituency history and source files have not yet been integrated. No results are fabricated or estimated.</p>';
     }
   }
   async function init(){
@@ -120,7 +187,7 @@
       if(!responses[0].ok||!responses[1].ok)throw new Error("Could not load the project data manifests.");
       state.federal=await responses[0].json();state.stateManifest=await responses[1].json();populateSelects();
       $("federalMode").addEventListener("click",()=>setMode("federal"));$("stateMode").addEventListener("click",()=>setMode("state"));
-      $("federalYear").addEventListener("change",e=>loadFederal(e.target.value));$("federalSearch").addEventListener("input",renderRows);$("stateSelect").addEventListener("change",renderState);
+      $("federalYear").addEventListener("change",e=>loadFederal(e.target.value));$("federalSearch").addEventListener("input",renderRows);$("stateSelect").addEventListener("change",renderState);$("stateYear").addEventListener("change",e=>{const cfg=state.stateManifest.find(s=>s.name===$("stateSelect").value);if(cfg)loadStateResults(e.target.value,cfg);});$("stateSearch").addEventListener("input",renderStateRows);
       await loadFederal(state.year);
     }catch(error){$("federalStatus").textContent="The atlas could not initialise: "+error.message;$("federalStatus").classList.add("error");}
   }
