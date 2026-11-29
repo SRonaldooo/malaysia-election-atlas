@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a111b">
+  <title>Sarawak Election 2026 — DUN Atlas</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a111b;color:#e8eef6;font:16px/1.5 system-ui,sans-serif;padding:24px}
+    main{max-width:620px;text-align:center;background:#111c29;border:1px solid #26384b;border-radius:18px;padding:30px}
+    h1{margin:0 0 10px;font-size:clamp(24px,5vw,36px)}p{color:#9cadbf;margin:8px 0}
+    .spin{width:26px;height:26px;border:3px solid #33485d;border-top-color:#8db9ff;border-radius:50%;margin:22px auto 0;animation:r .8s linear infinite}
+    @keyframes r{to{transform:rotate(360deg)}}#error{color:#ffb6a8;white-space:pre-wrap}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sarawak Election 2026</h1>
+    <p id="message">Loading the interactive DUN atlas…</p>
+    <div class="spin" id="spinner"></div>
+    <p id="error"></p>
+  </main>
+  <script>
+    (async function () {
+      const message = document.getElementById("message");
+      const spinner = document.getElementById("spinner");
+      const error = document.getElementById("error");
+      try {
+        if (!("DecompressionStream" in window)) {
+          throw new Error("This browser does not support gzip decompression. Please use a recent version of Firefox, Chrome, or Edge.");
+        }
+        const response = await fetch("./atlas.gz.b64", { cache: "no-store" });
+        if (!response.ok) throw new Error("Could not retrieve atlas data (HTTP " + response.status + ").");
+        const encoded = (await response.text()).trim();
+        const binary = atob(encoded);
+        const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        const html = await new Response(stream).text();
+        if (!html.startsWith("<!doctype html>")) throw new Error("The atlas payload did not decode correctly.");
+        const oldTiles = "L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);";
+        const newTiles = `L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'}).addTo(map);`;
+        const patchedHtml = html.replace(oldTiles, newTiles);
+        if (patchedHtml === html) throw new Error("Could not find the old CARTO basemap declaration in the atlas payload.");
+        const stateMarker = "const state={party:'ALL',status:'ALL',query:'',selected:null,features:new Map(),layer:null,labels:null,geojson:null};";
+        const stateReplacement = "const state={party:'ALL',status:'ALL',query:'',selected:null,features:new Map(),layer:null,labels:null,geojson:null,mapYear:'2026'};";
+        if (!patchedHtml.includes(stateMarker)) throw new Error("Could not find the map state declaration needed for election-year mode.");
+        let yearReadyHtml = patchedHtml.replace(stateMarker, stateReplacement);
+        const mapMarker = "const map=L.map('map',{preferCanvas:true,zoomControl:true,scrollWheelZoom:true}).setView([2.9,113.5],6);";
+        const mapContextLine = mapMarker + "window.__sarawakMapContext={state,map,byCode,styleFor};";
+        if (!yearReadyHtml.includes(mapMarker)) throw new Error("Could not expose the map context for the historical year selector.");
+        yearReadyHtml = yearReadyHtml.replace(mapMarker, mapContextLine);
+        const oldStyle = "function styleFor(feature){const code=feature.properties.__code;const s=byCode[code];const ok=matches(s);return{color:code===state.selected?'#071521':'#f7fbff',weight:code===state.selected?3:1.1,opacity:ok?1:.25,fillColor:baseColor(s),fillOpacity:ok?.78:.12};}";
+        const newStyle = "function styleFor(feature){const code=feature.properties.__code;const s=byCode[code];if(state.mapYear&&state.mapYear!=='2026'&&window.__sarawakHistoryColor){return{color:code===state.selected?'#071521':'#f7fbff',weight:code===state.selected?3:1.1,opacity:1,fillColor:window.__sarawakHistoryColor(code,state.mapYear),fillOpacity:.78};}const ok=matches(s);return{color:code===state.selected?'#071521':'#f7fbff',weight:code===state.selected?3:1.1,opacity:ok?1:.25,fillColor:baseColor(s),fillOpacity:ok?.78:.12};}";
+        if (!yearReadyHtml.includes(oldStyle)) throw new Error("Could not find the map styling function needed for election-year mode.");
+        yearReadyHtml = yearReadyHtml.replace(oldStyle, newStyle);
+        const tooltipMarker = "function tooltipHTML(s){const st=statusOf(s);";
+        const tooltipReplacement = "function tooltipHTML(s){if(state.mapYear&&state.mapYear!=='2026'&&window.__sarawakHistoryTooltip)return window.__sarawakHistoryTooltip(String(s.code).padStart(2,'0'),state.mapYear);const st=statusOf(s);";
+        if (!yearReadyHtml.includes(tooltipMarker)) throw new Error("Could not find the map tooltip function needed for election-year mode.");
+        yearReadyHtml = yearReadyHtml.replace(tooltipMarker, tooltipReplacement);
+        const tooltipBind = "layer.bindTooltip(tooltipHTML(s),{sticky:true,direction:'auto',opacity:.98});";
+        const tooltipBindDynamic = "layer.bindTooltip(()=>tooltipHTML(s),{sticky:true,direction:'auto',opacity:.98});";
+        if (!yearReadyHtml.includes(tooltipBind)) throw new Error("Could not find tooltip binding for historical year updates.");
+        yearReadyHtml = yearReadyHtml.replace(tooltipBind, tooltipBindDynamic);
+        const historyScript = '<script src="./history-ui.js?v=20261128-5"></scr' + 'ipt>';
+        const historyMapScript = '<script src="./history-map-ui.js?v=20261128-5"></scr' + 'ipt>';
+        const enhancedHtml = yearReadyHtml.replace("</body>", historyScript + historyMapScript + "</body>");
+        if (enhancedHtml === yearReadyHtml) throw new Error("Could not find the atlas body end for the historical detail and map controls.");
+        document.open();
+        document.write(enhancedHtml);
+        document.close();
+      } catch (err) {
+        spinner.style.display = "none";
+        message.textContent = "The atlas could not be loaded.";
+        error.textContent = err && err.message ? err.message : String(err);
+      }
+    })();
+  </script>
+</body>
+</html>
