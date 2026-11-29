@@ -155,11 +155,6 @@
     const match=federalFeatureMatch(feature);
     return match?match.row:null;
   }
-  function stateFeatureRow(feature){
-    if(!stateMapCompatible(state.stateSelectedYear)||feature._atlasBoundaryProxy)return null;
-    const code=featureCode(feature,"state");
-    return code?state.stateRows.find(row=>normalizeMapCode(row.code)===code)||null:null;
-  }
   function federalFeatureStyle(feature){
     const row=federalFeatureRow(feature);
     return {
