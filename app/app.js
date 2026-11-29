@@ -462,7 +462,7 @@
     if(cfg.status==="atlas"){
       yearWrap.classList.add("hidden");wrap.classList.remove("hidden");
       $("embeddedTitle").textContent=cfg.name+" Election Atlas";$("embeddedMeta").textContent=cfg.yearsLabel||"";
-      const src="./states/"+cfg.slug+"/index.html?v=20261129-historical-boundaries";if(frame.getAttribute("src")!==src)frame.setAttribute("src",src);$("openStandalone").href=src;frame.title=cfg.name+" Election Atlas";
+      const src="./states/"+cfg.slug+"/index.html?v=20261129-historical-boundaries3";if(frame.getAttribute("src")!==src)frame.setAttribute("src",src);$("openStandalone").href=src;frame.title=cfg.name+" Election Atlas";
     }else if(cfg.status==="results"&&Array.isArray(cfg.datasets)&&cfg.datasets.length){
       yearWrap.classList.remove("hidden");results.classList.remove("hidden");
       $("stateYear").innerHTML=cfg.datasets.map(d=>'<option value="'+esc(d.key)+'">'+esc(d.label)+'</option>').join("");
