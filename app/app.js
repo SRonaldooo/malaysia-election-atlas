@@ -16,6 +16,7 @@
   function normalizePartyName(value){
     const text=String(value||"").trim();
     if(!text)return "Not recorded";
+    if(/^DIRECT$/i.test(text))return "Direct (no party)";
     if(/^(?:INDEPENDENT|BEBAS)(?:\s*-.*)?$/i.test(text))return "Independent";
     return text;
   }
@@ -459,7 +460,7 @@
     $("federalDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">Individual winning party: '+esc(row.winnerParty)+'</div>':"")+
       '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+
       (row.uncontested?'<p class="muted">Source marks this constituency as uncontested.</p>':"")+'<div class="candidate-list"><div class="eyebrow">Candidates recorded in source</div>'+
-      (candidates.length?candidates.map(c=>'<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(c.party)+'"></span><div><div class="candidate-name">'+esc(c.name)+'</div><div class="candidate-party">'+esc(c.party)+(c.coalition&&String(c.coalition).toUpperCase()!==String(c.party||"").toUpperCase()?" · "+esc(c.coalition):"")+'</div></div><div class="candidate-votes">'+esc(fmt(c.votes))+'</div></div>').join(""):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'</div>';
+      (candidates.length?candidates.map(c=>'<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(normalizePartyName(c.party))+'"></span><div><div class="candidate-name">'+esc(c.name)+'</div><div class="candidate-party">'+esc(normalizePartyName(c.party))+(c.coalition&&String(c.coalition).toUpperCase()!==String(c.party||"").toUpperCase()?" · "+esc(c.coalition):"")+'</div></div><div class="candidate-votes">'+esc(fmt(c.votes))+'</div></div>').join(""):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'</div>';
   }
 
   async function loadFederal(year){
@@ -504,7 +505,7 @@
       '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+
       (row.uncontested?'<p class="muted">Source marks this constituency as uncontested.</p>':"")+
       '<div class="candidate-list"><div class="eyebrow">Candidates recorded in source</div>'+
-      (candidates.length?candidates.map(c=>'<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(c.party)+'"></span><div><div class="candidate-name">'+esc(c.name)+'</div><div class="candidate-party">'+esc(c.party)+(c.coalition&&String(c.coalition).toUpperCase()!==String(c.party||"").toUpperCase()?" · "+esc(c.coalition):"")+'</div></div><div class="candidate-votes">'+esc(fmt(c.votes))+'</div></div>').join(""):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'</div>';
+      (candidates.length?candidates.map(c=>'<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(normalizePartyName(c.party))+'"></span><div><div class="candidate-name">'+esc(c.name)+'</div><div class="candidate-party">'+esc(normalizePartyName(c.party))+(c.coalition&&String(c.coalition).toUpperCase()!==String(c.party||"").toUpperCase()?" · "+esc(c.coalition):"")+'</div></div><div class="candidate-votes">'+esc(fmt(c.votes))+'</div></div>').join(""):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'</div>';
   }
 
   async function loadStateResults(key,cfg){
