@@ -1,20 +1,40 @@
 # Data sources and attribution
 
-## Federal parliamentary election results
+## Federal parliamentary results
 
 The first Federal dataset imports source CSV files from [Tindak Malaysia — HISTORICAL-ELECTION-RESULTS](https://github.com/TindakMalaysia/HISTORICAL-ELECTION-RESULTS), covering the 1955 Federal Legislative Council election and general elections from 1959 through 2022.
 
-The files are preserved in their source column layout. The browser interprets common constituency, party, candidate, vote, turnout and majority fields for the explorer. Column conventions differ across election years; validation is in progress.
+Files are stored in `data/federal/source/` in the source repository's original column layout. The browser interprets common constituency, party, candidate, vote, turnout and majority fields for the explorer. Column conventions differ across election years; parser smoke tests have been run across all 16 election files, but the import has not been independently audited against all SPR gazetted returns.
 
-## State election results
+`data/federal/coverage.json` records the row and candidate-entry counts produced by the current parser. These are imported-source counts, not assertions about the total number of seats legally in existence at each date. Some election years used different seat totals, polling schedules, and territorial coverage.
 
-- **Sabah:** candidate-level election files and redelineation crosswalks from the original Sabah Election Atlas, sourced primarily from Tindak Malaysia. Boundary map uses the 2019 Sabah DUN delimitation from ElectionData.MY.
-- **Sarawak:** normalized historical results and predecessor-seat links from the original Sarawak Election Atlas. The existing map and nomination snapshot are preserved.
+## Peninsular state DUN results
+
+The shared state results files are stored in `data/states/source/`. They originate from the Tindak Malaysia repository and include:
+
+- Separate 1954 Johor and Terengganu state election tables.
+- Selected 1955 state election tables for Kedah, Kelantan, Melaka, Negeri Sembilan, Pahang, Perak, Perlis, Pulau Pinang and Selangor.
+- National state-election CSVs from 1959, 1964, 1969, 1974, 1978, 1982, 1986, 1990, 1995 and 1999, with state-by-state differences in coverage.
+- A separate 1978 Kelantan DUN results file.
+- 2013 and 2018 national DUN results.
+- 2022 state results for selected states, plus a dedicated Johor 2022 file.
+- The 2023 PRN6 results for Kedah, Kelantan, Negeri Sembilan, Pulau Pinang, Selangor and Terengganu.
+- Separate 2026 result files for Johor, Melaka and Negeri Sembilan.
+
+The state year selector is based on the source-file coverage for the selected state. A missing year does not mean that no state election occurred; it means a suitable source file has not yet been integrated into this shared explorer. Sabah and Sarawak retain their more complete standalone historical datasets and map interfaces.
+
+## Sabah
+
+Sabah candidate-level DUN election files and redelineation crosswalks are migrated from [SRonaldooo/sabah-election-atlas](https://github.com/SRonaldooo/sabah-election-atlas), sourced primarily from Tindak Malaysia. The original map uses ElectionData.MY's 2019 Sabah DUN delimitation.
+
+## Sarawak
+
+Sarawak normalized historical results and predecessor-seat links are migrated from [SRonaldooo/sarawak-election-2026](https://github.com/SRonaldooo/sarawak-election-2026). The current map interface includes a 2026 nomination snapshot, which must not be interpreted as a completed election result.
 
 ## Additional source catalogue
 
-[**ElectionData.MY Data Catalogue**](https://electiondata.my/data-catalogue/) lists candidate-level and constituency-level results for federal elections, all 13 states and by-elections from 1955 onwards, plus boundary datasets for multiple delimitation periods.
+[**ElectionData.MY Data Catalogue**](https://electiondata.my/data-catalogue/) lists candidate-level and constituency-level results for federal elections, the 13 states and by-elections from 1955 onwards, plus boundary datasets for multiple delimitation periods.
 
 ## Data quality statement
 
-Importing a source file is not the same as independently validating it. Coverage, turnout, candidate counts, party labels and winning majorities must be cross-checked against primary Election Commission records or corroborated high-quality sources before a dataset is marked verified.
+Importing a source file is not the same as independently validating it. Coverage, turnout, candidate counts, party labels and winning majorities should be cross-checked against primary Election Commission publications or corroborated high-quality sources before a dataset is marked verified. Original party and coalition labels are retained where possible; political alignments should not be treated as constant across decades.
