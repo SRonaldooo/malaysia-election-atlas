@@ -62,7 +62,9 @@ The Sabah and Sarawak election returns are normalized into `data/states/history/
     └── pages.yml
 ```
 
-## Coalition and individual-party seat tallies\n\nThe results explorer can show winning seats by coalition or by individual winning party. Party view nests each party under its coalition/affiliation for that election, so a coalition's total can be inspected alongside the contribution of its component parties. The source winner label is used to distinguish entries such as `BN - UMNO` (coalition: BN; party: UMNO). Independent candidates are grouped as Independent. Where a source records only a coalition and does not identify the winning party, that seat is excluded from individual-party subtotals and the interface reports the unclassified count. Party identities are not assumed to be constant across different election eras.\n\n## Important historical-boundary rule
+## Coalition and individual-party seat tallies
+
+The results explorer can show winning seats by coalition or by individual winning party. Party view nests each party under its coalition/affiliation for that election, so a coalition's total can be inspected alongside the contribution of its component parties. The source winner label is used to distinguish entries such as `BN - UMNO` (coalition: BN; party: UMNO). Independent candidates are grouped as Independent. Candidates recorded as `DIRECT` are shown as `Direct (no party)`, not mislabelled as a political party. Where a source records only a coalition and does not identify the winning party, that seat is excluded from individual-party subtotals and the interface reports the unclassified count. Party identities are not assumed to be constant across different election eras.\n\n## Important historical-boundary rule
 
 An election result belongs to the boundaries in use at that election. If an old constituency was later split or merged, the old result must not be represented as if it were a result on modern boundaries.
 
