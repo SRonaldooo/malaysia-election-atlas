@@ -1,0 +1,120 @@
+[
+  {
+    "name": "Perlis",
+    "slug": "perlis",
+    "status": "pending",
+    "years": [],
+    "yearsLabel": "Election-year coverage not yet imported"
+  },
+  {
+    "name": "Kedah",
+    "slug": "kedah",
+    "status": "pending",
+    "years": [],
+    "yearsLabel": "Election-year coverage not yet imported"
+  },
+  {
+    "name": "Kelantan",
+    "slug": "kelantan",
+    "status": "pending",
+    "years": [],
+    "yearsLabel": "Election-year coverage not yet imported"
+  },
+  {
+    "name": "Terengganu",
+    "slug": "terengganu",
+    "status": "pending",
+    "years": [],
+    "yearsLabel": "Election-year coverage not yet imported"
+  },
+  {
+    "name": "Pulau Pinang",
+    "slug": "pulau-penang",
+    "status": "pending",
+    "years": [],
+    "yearsLabel": "Election-year coverage not yet imported"
+  },
+  {
+    "name": "Perak",
+    "slug": "perak",
+    "status": "pending",
+    "years": [],
+    "yearsLabel": "Election-year coverage not yet imported"
+  },
+  {
+    "name": "Selangor",
+    "slug": "selangor",
+    "status": "pending",
+    "years": [],
+    "yearsLabel": "Election-year coverage not yet imported"
+  },
+  {
+    "name": "Negeri Sembilan",
+    "slug": "negeri-sembilan",
+    "status": "pending",
+    "years": [],
+    "yearsLabel": "Election-year coverage not yet imported"
+  },
+  {
+    "name": "Melaka",
+    "slug": "melaka",
+    "status": "pending",
+    "years": [],
+    "yearsLabel": "Election-year coverage not yet imported"
+  },
+  {
+    "name": "Johor",
+    "slug": "johor",
+    "status": "pending",
+    "years": [],
+    "yearsLabel": "Election-year coverage not yet imported"
+  },
+  {
+    "name": "Pahang",
+    "slug": "pahang",
+    "status": "pending",
+    "years": [],
+    "yearsLabel": "Election-year coverage not yet imported"
+  },
+  {
+    "name": "Sabah",
+    "slug": "sabah",
+    "status": "available",
+    "years": [
+      1967,
+      1971,
+      1976,
+      1981,
+      1985,
+      1986,
+      1990,
+      1994,
+      1999,
+      2004,
+      2008,
+      2013,
+      2018,
+      2020,
+      2025
+    ],
+    "yearsLabel": "DUN results: 1967–2025 · 15 election years"
+  },
+  {
+    "name": "Sarawak",
+    "slug": "sarawak",
+    "status": "available",
+    "years": [
+      1979,
+      1983,
+      1987,
+      1991,
+      1996,
+      2001,
+      2006,
+      2011,
+      2016,
+      2021
+    ],
+    "yearsLabel": "DUN results: 1979–2021 · 10 election years; 2026 nomination snapshot"
+  }
+]
