@@ -49,7 +49,7 @@ The boundary vintage schedule is stored in `data/boundaries/catalogue.json` so t
 
 A comparison of the Tindak Malaysia source CSVs with the MECo 1958 Peninsular DUN boundary layer found unique exact seat-name matches for 277 of 282 seats in 1959, 276 of 282 in 1964, and 276 of 282 in the Peninsular portion of 1969. The shared explorer now uses this strict fallback only for those three election years. Seats with spelling or historical naming differences remain neutral until individually researched.
 
-The 1969 source file also contains 48 Sarawak DUN rows. Against the 1968 Sarawak DUN layer, 46 names match uniquely; the two unmatched names remain unresolved. Sarawak's shared selector does not currently expose a 1969 result dataset, so those rows are not presented as a selectable shared-map election.
+The 1969 source file also contains the first direct Sarawak DUN election's 48 source rows. Polling was staggered across 1969–1970; the shared state selector now exposes it as a single 1969–1970 dataset and uses the 1968 Sarawak DUN layer. Forty-six seat names match uniquely; the two unmatched names remain neutral and unlinked.
 
 ### Earliest DUN proxy
 
