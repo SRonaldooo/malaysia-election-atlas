@@ -1,7 +1,7 @@
 "use strict";
 (function(){
   const $ = id => document.getElementById(id);
-  const state = {mode:"federal",federal:[],stateManifest:[],boundaries:null,rows:[],selectedCode:null,year:2022,stateRows:[],stateSelectedCode:null,stateSelectedYear:null,federalLoadToken:0,stateLoadToken:0};
+  const state = {mode:"federal",federal:[],stateManifest:[],boundaries:null,rows:[],selectedCode:null,year:2022,stateRows:[],stateSelectedCode:null,stateSelectedYear:null,federalLoadToken:0,stateLoadToken:0,federalTallyMode:"coalition",stateTallyMode:"coalition"};
   const mapState = {
     federalMap:null,stateMap:null,federalFeatures:[],stateFeatures:[],
     federalLayers:[],stateLayer:null,boundaryCache:new Map(),
@@ -13,6 +13,29 @@
   function fmt(value){return value==null?"—":Number(value).toLocaleString("en-MY",{maximumFractionDigits:2});}
   function cleanParty(value){return String(value||"Not recorded").trim()||"Not recorded";}
   function groupParty(value){const text=cleanParty(value);return text.includes(" - ")?text.split(" - ")[0].trim():text;}
+  function normalizePartyName(value){
+    const text=String(value||"").trim();
+    if(!text)return "Not recorded";
+    if(/^(?:INDEPENDENT|BEBAS)(?:\s*-.*)?$/i.test(text))return "Independent";
+    return text;
+  }
+  function winningPartyName(winner,candidate){
+    const label=String(winner||"").trim();
+    if(/^INDEPENDENT(?:\s*-|$)|^BEBAS(?:\s*-|$)/i.test(label))return "Independent";
+    const parts=label.split(/\s+-\s+/);
+    if(parts.length>1)return normalizePartyName(parts.slice(1).join(" - "));
+    const candidateParty=normalizePartyName(candidate&&candidate.party);
+    const coalitionLabels=["BN","PH","PN","GPS","GRS","PR","SABAH ALLIANCE"];
+    if(candidateParty!=="Not recorded"&&!coalitionLabels.includes(candidateParty.toUpperCase()))return candidateParty;
+    return normalizePartyName(label);
+  }
+  function partyTallyValue(row,mode){return mode==="party"?row.winnerParty:(row.group||groupParty(row.winner));}
+  function partyDisplay(row){
+    const group=row.group||groupParty(row.winner),party=row.winnerParty;
+    const same=String(group||"").trim().toUpperCase()===String(party||"").trim().toUpperCase();
+    return '<span class="party-pill">'+esc(group||row.winner||"Not recorded")+'</span>'+
+      (party&&party!=="Not recorded"&&!same?'<small class="winner-party-sub">Party: '+esc(party)+'</small>':"");
+  }
   function partyColour(value){
     const known={BN:"#4f6d9e",PH:"#d16b76",PN:"#7862a1",GPS:"#39866e",GRS:"#28795c",WARISAN:"#3d8bb9",DAP:"#3382bc",PAS:"#4f9a70",UMNO:"#3e669d",ALLIANCE:"#8d9baf",INDEPENDENT:"#75869a"};
     const key=groupParty(value).toUpperCase();if(known[key])return known[key];
@@ -61,7 +84,7 @@
       let winnerCandidate=candidates.find(c=>c.party.toUpperCase()===winningGroup);
       if(!winnerCandidate&&candidates.length){const withVotes=candidates.filter(c=>c.votes!=null).sort((a,b)=>b.votes-a.votes);winnerCandidate=withVotes[0]||candidates[0];}
       const code=cell(codeIx)||"Seat "+r,name=cell(nameIx)||code;
-      rows.push({id:code,code:code,name:name,state:cell(stateIx),parentCode:cell(parentCodeIx),parentName:cell(parentNameIx),winner:winner,group:groupParty(winner),winnerCandidate:winnerCandidate?winnerCandidate.name:"",majority:num(cell(majorityIx)),turnout:num(cell(turnoutIx)),electorate:num(cell(electorateIx)),validVotes:num(cell(validIx)),uncontested:/^(Y|YES|TRUE|1)$/i.test(cell(uncontestedIx)),candidates:candidates,year:year});
+      rows.push({id:code,code:code,name:name,state:cell(stateIx),parentCode:cell(parentCodeIx),parentName:cell(parentNameIx),winner:winner,group:groupParty(winner),winnerCandidate:winnerCandidate?winnerCandidate.name:"",winnerParty:winningPartyName(winner,winnerCandidate),majority:num(cell(majorityIx)),turnout:num(cell(turnoutIx)),electorate:num(cell(electorateIx)),validVotes:num(cell(validIx)),uncontested:/^(Y|YES|TRUE|1)$/i.test(cell(uncontestedIx)),candidates:candidates,year:year});
     }
     return rows;
   }
@@ -71,6 +94,8 @@
     if(p)return "P."+String(Number(p[1])).padStart(3,"0");
     const n=raw.match(/^N\.?0*(\d+)$/);
     if(n)return "N."+String(Number(n[1])).padStart(2,"0");
+    const sabah=raw.match(/^S\.?0*(\d+)$/);
+    if(sabah)return "S"+String(Number(sabah[1]));
     return raw;
   }
   function featureProperties(feature){return feature&&feature.properties?feature.properties:{};}
@@ -150,16 +175,16 @@
     const row=federalFeatureRow(feature);
     return {
       color:"#d6e2ee",weight:0.9,opacity:0.95,
-      fillColor:row?partyColour(row.group||row.winner):"#71869a",
-      fillOpacity:row?0.82:(feature._atlasBoundaryProxy?0.3:0.2)
+      fillColor:row&&(state.federalTallyMode!=="party"?(row.group||row.winner):row.winnerParty)?partyColour(state.federalTallyMode==="party"?row.winnerParty:(row.group||row.winner)):"#71869a",
+      fillOpacity:row&&(state.federalTallyMode!=="party"?(row.group||row.winner):row.winnerParty)?0.82:(feature._atlasBoundaryProxy?0.3:0.2)
     };
   }
   function stateFeatureStyle(feature){
     const row=stateFeatureRow(feature);
     return {
       color:"#d6e2ee",weight:1,opacity:0.96,
-      fillColor:row?partyColour(row.group||row.winner):"#71869a",
-      fillOpacity:row?0.86:(feature._atlasBoundaryProxy?0.3:0.2)
+      fillColor:row&&(state.stateTallyMode!=="party"?(row.group||row.winner):row.winnerParty)?partyColour(state.stateTallyMode==="party"?row.winnerParty:(row.group||row.winner)):"#71869a",
+      fillOpacity:row&&(state.stateTallyMode!=="party"?(row.group||row.winner):row.winnerParty)?0.86:(feature._atlasBoundaryProxy?0.3:0.2)
     };
   }
   function federalTooltip(feature){
@@ -167,7 +192,7 @@
     const name=featureName(feature,"federal"),code=featureCode(feature,"federal");
     const parts=["<b>"+esc(name)+"</b>","<span>"+esc(code)+" · "+esc(p.state||"Malaysia")+"</span>"];
     if(feature._atlasBoundaryProxy)parts.push("<span>Nearest available historical geography reference; no result has been projected onto it</span>");
-    else if(row)parts.push("<span>Winner: "+esc(row.winner||"Not recorded")+"</span>");
+    else if(row)parts.push("<span>Coalition: "+esc(row.group||row.winner||"Not recorded")+" · Party: "+esc(row.winnerParty||"Not recorded")+"</span>");
     else parts.push("<span>No direct constituency-code match in the selected election file</span>");
     return parts.join("<br>");
   }
@@ -176,7 +201,7 @@
     const name=featureName(feature,"state"),code=featureCode(feature,"state");
     const parts=["<b>"+esc(name)+"</b>","<span>"+esc(code)+" · "+esc(p.state||"")+"</span>"];
     if(feature._atlasBoundaryProxy)parts.push("<span>Nearest available DUN boundary reference; this pre-1958 constituency geography is approximate</span>");
-    else if(row)parts.push("<span>Winner: "+esc(row.winner||"Not recorded")+"</span>");
+    else if(row)parts.push("<span>Coalition: "+esc(row.group||row.winner||"Not recorded")+" · Party: "+esc(row.winnerParty||"Not recorded")+"</span>");
     else parts.push("<span>No direct constituency-code match in the selected election file</span>");
     return parts.join("<br>");
   }
@@ -194,7 +219,7 @@
       (proxyCount?"; "+proxyCount+" use a nearest-vintage reference only.":"; unmatched seats stay neutral."));
     const badge=$("federalBoundaryBadge");
     if(badge)badge.textContent=mapState.federalVintages.map(v=>v.region==="peninsular"?"P"+v.year:v.region==="sabah"?"SB"+v.year:"SR"+v.year).join(" / ")||"No boundary";
-    renderMapLegend("federalMapLegend",state.rows,matched>0);
+    renderMapLegend("federalMapLegend",state.rows,matched>0,state.federalTallyMode);
   }
   function updateStateMap(){
     if(!mapState.stateFeatures.length)return;
@@ -211,7 +236,7 @@
     }
     const badge=$("stateBoundaryBadge");
     if(badge)badge.textContent=vintage?(vintage.proxy?"Approx. "+vintage.year:"Boundary "+vintage.year):"Boundary unavailable";
-    renderMapLegend("stateMapLegend",state.stateRows,!!(vintage&&!vintage.proxy&&matched>0));
+    renderMapLegend("stateMapLegend",state.stateRows,!!(vintage&&!vintage.proxy&&matched>0),state.stateTallyMode);
   }
   function focusFederalFeature(code){
     if(!mapState.federalMap)return;
@@ -283,7 +308,7 @@
       mapState.stateMap=L.map("stateMap",{preferCanvas:true,scrollWheelZoom:true}).setView([4.2,102.2],7);
       addBaseTiles(mapState.stateMap);
     }
-    const source=boundaryDescriptor("dun","peninsular",dataset.year);
+    const source=boundaryDescriptor("dun",regionForState(cfg.name),dataset.year);
     if(!source){setMapMessage("stateMapNote","No published DUN boundary vintage is recorded for this election.",true);return;}
     try{
       const data=await loadBoundary(source.url);
@@ -334,18 +359,23 @@
     const stateReset=$("stateResetMap");
     if(stateReset)stateReset.addEventListener("click",()=>{if(mapState.stateLayer&&mapState.stateLayer.getBounds().isValid())mapState.stateMap.fitBounds(mapState.stateLayer.getBounds(),{padding:[22,22]});});
   }
-  function renderMapLegend(id,rows,showResults){
+  function renderMapLegend(id,rows,showResults,mode){
     const el=$(id);if(!el)return;
     if(!showResults){
       el.innerHTML='<span class="legend-muted">Neutral grey-blue = unmatched or approximate boundary; historical results are never projected onto a different vintage.</span>';
       return;
     }
     const counts={};
-    rows.forEach(row=>{const party=row.group||groupParty(row.winner);if(party&&party!=="Not recorded")counts[party]=(counts[party]||0)+1;});
+    rows.forEach(row=>{const label=partyTallyValue(row,mode);if(label&&label!=="Not recorded")counts[label]=(counts[label]||0)+1;});
     const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,14);
+    if(!entries.length){
+      el.innerHTML='<span class="legend-muted">Individual party identity is not recorded for the matched source seats; polygons remain neutral in party view.</span>';
+      return;
+    }
     el.innerHTML=entries.map(([party,count])=>'<span class="legend-item"><i class="legend-swatch" style="background:'+partyColour(party)+'"></i>'+esc(party)+' <b>'+count+'</b></span>').join("")+
-      '<span class="legend-muted">Colour indicates source winner; unmatched polygons remain neutral.</span>';
+      '<span class="legend-muted">Colour indicates '+(mode==="party"?"individual winning party":"coalition")+'; unmatched polygons remain neutral.</span>';
   }
+
   function populateSelects(){
     $("federalYear").innerHTML=state.federal.map(e=>'<option value="'+e.year+'">'+esc(e.label)+'</option>').join("");
     $("federalYear").value=String(state.year);
@@ -356,18 +386,32 @@
     $("federalMode").classList.toggle("active",mode==="federal");$("stateMode").classList.toggle("active",mode==="state");if(mode==="state")renderState();setTimeout(()=>{if(mode==="federal"&&mapState.federalMap)mapState.federalMap.invalidateSize();if(mode==="state"&&mapState.stateMap)mapState.stateMap.invalidateSize();},100);
   }
   function renderStats(rows,election){
-    const seats=rows.length;const parties=new Set(rows.map(r=>r.group).filter(p=>p&&p!=="Not recorded")).size;
+    const seats=rows.length;const parties=new Set(rows.map(r=>r.winnerParty).filter(p=>p&&p!=="Not recorded")).size;
     const valid=rows.reduce((s,r)=>s+(r.validVotes||0),0);const candidateCount=rows.reduce((s,r)=>s+r.candidates.length,0);
     const turnoutRows=rows.filter(r=>r.turnout!=null);const avg=turnoutRows.length?turnoutRows.reduce((s,r)=>s+r.turnout,0)/turnoutRows.length:null;
-    const cards=[["Constituencies",fmt(seats)],["Winning labels",fmt(parties)],["Valid votes recorded",fmt(valid||null)],["Candidate entries",fmt(candidateCount)],["Mean turnout",avg==null?"—":avg.toFixed(2)+"%"]];
+    const cards=[["Constituencies",fmt(seats)],["Individual winning parties",fmt(parties)],["Valid votes recorded",fmt(valid||null)],["Candidate entries",fmt(candidateCount)],["Mean turnout",avg==null?"—":avg.toFixed(2)+"%"]];
     $("federalStats").innerHTML=cards.map(c=>'<div class="stat-card"><b>'+esc(c[1])+'</b><span>'+esc(c[0])+'</span></div>').join("");
     $("federalTableSubtitle").textContent=election.label+" · "+seats+" source constituencies";
   }
-  function renderPartyChart(rows){
-    const counts={};rows.forEach(r=>{if(r.group&&r.group!=="Not recorded")counts[r.group]=(counts[r.group]||0)+1;});
-    const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);if(!sorted.length){$("federalPartyChart").innerHTML='<p class="muted">No winning-party labels were recorded in this source file.</p>';return;}
-    const max=sorted[0][1];$("federalPartyChart").innerHTML=sorted.slice(0,12).map(([party,count])=>'<div class="party-row"><span class="party-name" title="'+esc(party)+'">'+esc(party)+'</span><div class="party-track"><div class="party-fill" style="width:'+(count/max*100).toFixed(1)+'%;background:'+partyColour(party)+'"></div></div><span class="party-count">'+count+'</span></div>').join("");
+  function renderTallyChart(chartId,noteId,rows,mode){
+    const counts={};let classified=0;
+    rows.forEach(row=>{const label=partyTallyValue(row,mode);if(label&&label!=="Not recorded"){counts[label]=(counts[label]||0)+1;classified++;}});
+    const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+    const chart=$(chartId),note=$(noteId);
+    if(!sorted.length){chart.innerHTML='<p class="muted">No '+(mode==="party"?"individual winning-party":"coalition")+' labels were recorded in this source file.</p>';}
+    else{
+      const max=sorted[0][1];
+      chart.innerHTML=sorted.slice(0,16).map(([party,count])=>'<div class="party-row"><span class="party-name" title="'+esc(party)+'">'+esc(party)+'</span><div class="party-track"><div class="party-fill" style="width:'+(count/max*100).toFixed(1)+'%;background:'+partyColour(party)+'"></div></div><span class="party-count">'+count+'</span></div>').join("");
+    }
+    if(note){
+      const missing=rows.length-classified;
+      note.textContent=mode==="party"
+        ?"Party view counts the individual party of each winning candidate where the source identifies it. "+missing+" of "+rows.length+" seats have no separately identifiable party label."
+        :"Coalition view groups the original winning-party labels by their coalition prefix. "+missing+" of "+rows.length+" seats have no coalition label.";
+    }
   }
+  function renderPartyChart(rows,mode=state.federalTallyMode){renderTallyChart("federalPartyChart","federalTallyNote",rows,mode);}
+
   function renderRows(){
     const query=$("federalSearch").value.trim().toLowerCase();
     const filtered=state.rows.filter(r=>[r.code,r.name,r.state,r.winner,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
@@ -401,20 +445,15 @@
     return aliases[s]||s;
   }
   function renderStateStats(rows,dataset){
-    const seats=rows.length,parties=new Set(rows.map(r=>r.group).filter(p=>p&&p!=="Not recorded")).size;
+    const seats=rows.length,parties=new Set(rows.map(r=>r.winnerParty).filter(p=>p&&p!=="Not recorded")).size;
     const valid=rows.reduce((s,r)=>s+(r.validVotes||0),0),candidates=rows.reduce((s,r)=>s+r.candidates.length,0);
     const turns=rows.filter(r=>r.turnout!=null),avg=turns.length?turns.reduce((s,r)=>s+r.turnout,0)/turns.length:null;
-    const cards=[["DUN seats in source",fmt(seats)],["Winning labels",fmt(parties)],["Valid votes recorded",fmt(valid||null)],["Candidate entries",fmt(candidates)],["Mean turnout",avg==null?"—":avg.toFixed(2)+"%"]];
+    const cards=[["DUN seats in source",fmt(seats)],["Individual winning parties",fmt(parties)],["Valid votes recorded",fmt(valid||null)],["Candidate entries",fmt(candidates)],["Mean turnout",avg==null?"—":avg.toFixed(2)+"%"]];
     $("stateStats").innerHTML=cards.map(c=>'<div class="stat-card"><b>'+esc(c[1])+'</b><span>'+esc(c[0])+'</span></div>').join("");
     $("stateTableSubtitle").textContent=dataset.label+" · "+seats+" source DUN constituencies";
   }
-  function renderStatePartyChart(rows){
-    const counts={};rows.forEach(r=>{if(r.group&&r.group!=="Not recorded")counts[r.group]=(counts[r.group]||0)+1;});
-    const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
-    if(!sorted.length){$("statePartyChart").innerHTML='<p class="muted">No winning-party labels were recorded.</p>';return;}
-    const max=sorted[0][1];
-    $("statePartyChart").innerHTML=sorted.slice(0,12).map(([party,count])=>'<div class="party-row"><span class="party-name" title="'+esc(party)+'">'+esc(party)+'</span><div class="party-track"><div class="party-fill" style="width:'+(count/max*100).toFixed(1)+'%;background:'+partyColour(party)+'"></div></div><span class="party-count">'+count+'</span></div>').join("");
-  }
+  function renderStatePartyChart(rows,mode=state.stateTallyMode){renderTallyChart("statePartyChart","stateTallyNote",rows,mode);}
+
   function renderStateRows(){
     const query=$("stateSearch").value.trim().toLowerCase();
     const filtered=state.stateRows.filter(r=>[r.code,r.name,r.parentCode,r.parentName,r.state,r.winner,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
