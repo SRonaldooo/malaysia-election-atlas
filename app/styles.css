@@ -170,7 +170,7 @@ tbody tr{transition:background .12s ease}
 
 
 /* Nested party seat breakdown inside each coalition */
-.tally-group{padding:8px 0;border-bottom:1px solid #27394d}
+.tally-group{display:grid;gap:6px;padding:8px 0;border-bottom:1px solid #27394d}
 .tally-group:first-child{padding-top:2px}
 .tally-group:last-child{border-bottom:0;padding-bottom:2px}
 .tally-group-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;color:#dce9f6;font-size:10px}
