@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09121d"><meta name="description" content="Explore Malaysia's federal and state election history through interactive maps and constituency-level results."><title>Malaysia Election Atlas</title><link rel="stylesheet" href="./app/styles.css"><script src="./app/app.js" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09121d"><meta name="description" content="Explore Malaysia's federal and state election history through interactive maps and constituency-level results."><title>Malaysia Election Atlas</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="./app/styles.css"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script><script src="./app/app.js" defer></script></head>
 <body>
 <header class="site-header">
   <a class="brand" href="./" aria-label="Malaysia Election Atlas home"><span class="brand-mark">MY</span><span><strong>Malaysia Election Atlas</strong><small>Electoral history, mapped</small></span></a>
@@ -11,6 +11,11 @@
 <section id="federalPanel" class="view-panel">
 <div class="section-heading"><div><div class="eyebrow">Nationwide view</div><h2>Federal parliamentary elections</h2><p>Explore constituency-level results from the 1955 Federal Legislative Council election through the 15th General Election in 2022.</p></div><div class="selector-stack"><label for="federalYear">Select election</label><select id="federalYear" aria-label="Select federal election"></select></div></div>
 <div class="status-line" id="federalStatus" role="status">Loading federal election catalogue…</div><div class="stat-grid" id="federalStats"></div>
+<section class="panel map-panel">
+  <div class="panel-header map-panel-header"><div><h3>Malaysia parliamentary constituency map</h3><p id="federalMapNote">Loading parliamentary boundary layers…</p></div><span class="map-tag">222-seat framework</span></div>
+  <div id="federalMap" class="election-map" role="application" aria-label="Interactive map of Malaysia's parliamentary constituencies"></div>
+  <div id="federalMapLegend" class="map-legend"></div>
+</section>
 <div class="federal-workspace">
 <section class="panel results-panel"><div class="panel-header"><div><h3>Constituency results</h3><p id="federalTableSubtitle">Search and select a parliamentary constituency</p></div><input id="federalSearch" type="search" placeholder="Search seat, state, party or candidate…" aria-label="Search federal results"></div>
 <div class="table-wrap"><table><thead><tr><th>Seat</th><th>State</th><th>Winning party</th><th>Winner</th><th class="numeric">Majority</th><th class="numeric">Turnout</th></tr></thead><tbody id="federalRows"><tr><td colspan="6" class="empty-cell">Preparing the election dataset…</td></tr></tbody></table></div><div class="panel-foot" id="federalFootnote">Historical results are shown on the constituency boundaries used at the selected election.</div></section>
@@ -23,6 +28,11 @@
 <div id="stateSummary" class="state-summary"></div>
 <div id="stateResultsWrap" class="hidden">
   <div class="status-line" id="stateStatus" role="status">Select a state election year.</div>
+  <div class="map-panel panel">
+    <div class="panel-header map-panel-header"><div><h3 id="stateMapTitle">DUN constituency map</h3><p id="stateMapNote">Loading Peninsular Malaysia DUN boundaries…</p></div><span class="map-tag">2018 boundary layer</span></div>
+    <div id="stateMap" class="election-map" role="application" aria-label="Interactive map of state assembly constituencies"></div>
+    <div id="stateMapLegend" class="map-legend"></div>
+  </div>
   <div class="stat-grid" id="stateStats"></div>
   <div class="federal-workspace">
     <section class="panel results-panel">
