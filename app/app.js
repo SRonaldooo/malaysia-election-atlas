@@ -1,7 +1,7 @@
 "use strict";
 (function(){
   const $ = id => document.getElementById(id);
-  const state = {mode:"federal",federal:[],stateManifest:[],rows:[],selectedCode:null,year:2022,stateRows:[],stateSelectedCode:null,stateSelectedYear:null};
+  const state = {mode:"federal",federal:[],stateManifest:[],rows:[],selectedCode:null,year:2022,stateRows:[],stateSelectedCode:null,stateSelectedYear:null,federalLoadToken:0,stateLoadToken:0};
   const mapState = {
     federalMap:null,stateMap:null,federalFeatures:[],stateFeatures:[],
     federalLoaded:false,stateGeoJSON:null,stateLayer:null,currentState:"",
@@ -263,19 +263,20 @@
       }
     }
   }
-  async function renderStateMap(cfg,dataset){
+  async function renderStateMap(cfg,dataset,token){
     if(!window.L)return;
     if(!mapState.stateMap){
       mapState.stateMap=L.map("stateMap",{preferCanvas:true,scrollWheelZoom:true}).setView([4.2,102.2],7);
       addBaseTiles(mapState.stateMap);
     }
     if(!mapState.stateGeoJSON){
-      if(mapState.stateLoading)return;
-      mapState.stateLoading=true;
-      try{mapState.stateGeoJSON=await readGeoJSON(PENINSULAR_DUN_URL);}
-      catch(error){setMapMessage("stateMapNote","Could not load Peninsular DUN boundaries: "+error.message,true);mapState.stateLoading=false;return;}
-      mapState.stateLoading=false;
+      if(!mapState.stateGeoJSONPromise){
+        mapState.stateGeoJSONPromise=readGeoJSON(PENINSULAR_DUN_URL).then(data=>{mapState.stateGeoJSON=data;return data;}).catch(error=>{mapState.stateGeoJSONPromise=null;throw error;});
+      }
+      try{await mapState.stateGeoJSONPromise;}
+      catch(error){if(token===state.stateLoadToken)setMapMessage("stateMapNote","Could not load Peninsular DUN boundaries: "+error.message,true);return;}
     }
+    if(token!==state.stateLoadToken)return;
     if(mapState.stateLayer){mapState.stateMap.removeLayer(mapState.stateLayer);mapState.stateLayer=null;}
     mapState.stateFeatures=[];
     mapState.currentState=cfg.name;
@@ -344,13 +345,15 @@
       (candidates.length?candidates.map(c=>'<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(c.party)+'"></span><div><div class="candidate-name">'+esc(c.name)+'</div><div class="candidate-party">'+esc(c.party)+'</div></div><div class="candidate-votes">'+esc(fmt(c.votes))+'</div></div>').join(""):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'</div>';
   }
   async function loadFederal(year){
+    const token=++state.federalLoadToken;
     const election=state.federal.find(e=>String(e.year)===String(year));if(!election)return;state.year=Number(year);state.selectedCode=null;
     $("federalStatus").classList.remove("error");$("federalStatus").textContent="Loading "+election.label+" source data…";$("federalRows").innerHTML='<tr><td colspan="6" class="empty-cell">Loading source file…</td></tr>';
     try{
       const response=await fetch("./data/federal/source/"+year+".csv");if(!response.ok)throw new Error("Source CSV request returned HTTP "+response.status+".");
-      state.rows=normalizeFederalCSV(await response.text(),Number(year));renderStats(state.rows,election);renderPartyChart(state.rows);renderRows();renderDetail();updateFederalMap();
+      const csv=await response.text();if(token!==state.federalLoadToken)return;
+      state.rows=normalizeFederalCSV(csv,Number(year));renderStats(state.rows,election);renderPartyChart(state.rows);renderRows();renderDetail();updateFederalMap();
       $("federalStatus").textContent="Loaded "+state.rows.length+" constituency records · source import, validation in progress.";
-    }catch(error){$("federalStatus").textContent="Could not load this election: "+error.message;$("federalStatus").classList.add("error");$("federalRows").innerHTML='<tr><td colspan="6" class="empty-cell">The source file could not be loaded.</td></tr>';}
+    }catch(error){if(token!==state.federalLoadToken)return;$("federalStatus").textContent="Could not load this election: "+error.message;$("federalStatus").classList.add("error");$("federalRows").innerHTML='<tr><td colspan="6" class="empty-cell">The source file could not be loaded.</td></tr>';}
   }
   function canonicalState(value){
     const s=String(value||"").trim().toUpperCase().replace(/\s+/g," ");
@@ -391,23 +394,27 @@
       (candidates.length?candidates.map(c=>'<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(c.party)+'"></span><div><div class="candidate-name">'+esc(c.name)+'</div><div class="candidate-party">'+esc(c.party)+'</div></div><div class="candidate-votes">'+esc(fmt(c.votes))+'</div></div>').join(""):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'</div>';
   }
   async function loadStateResults(key,cfg){
+    const token=++state.stateLoadToken;
     const dataset=cfg.datasets.find(d=>d.key===key);if(!dataset)return;
     state.stateSelectedYear=key;state.stateSelectedCode=null;state.stateRows=[];
     $("stateStatus").classList.remove("error");$("stateStatus").textContent="Loading "+dataset.label+" source data…";
     $("stateRows").innerHTML='<tr><td colspan="6" class="empty-cell">Loading source file…</td></tr>';
     try{
       const response=await fetch("./data/states/"+dataset.file);if(!response.ok)throw new Error("State source CSV request returned HTTP "+response.status+".");
-      const parsed=normalizeFederalCSV(await response.text(),dataset.year,"state");
+      const csv=await response.text();if(token!==state.stateLoadToken)return;
+      const parsed=normalizeFederalCSV(csv,dataset.year,"state");
       const wanted=canonicalState(cfg.name);
       state.stateRows=parsed.filter(r=>canonicalState(r.state)===wanted);
-      renderStateStats(state.stateRows,dataset);renderStatePartyChart(state.stateRows);renderStateRows();renderStateDetail();renderStateMap(cfg,dataset);
+      renderStateStats(state.stateRows,dataset);renderStatePartyChart(state.stateRows);renderStateRows();renderStateDetail();renderStateMap(cfg,dataset,token);
       $("stateStatus").textContent="Loaded "+state.stateRows.length+" DUN constituency records for "+cfg.name+" · "+dataset.label+". Source import; historical boundary and party harmonisation remain in progress.";
     }catch(error){
+      if(token!==state.stateLoadToken)return;
       $("stateStatus").textContent="Could not load this state election: "+error.message;$("stateStatus").classList.add("error");
       $("stateRows").innerHTML='<tr><td colspan="6" class="empty-cell">The state source file could not be loaded.</td></tr>';
     }
   }
   function renderState(){
+    state.stateLoadToken++;
     const selected=$("stateSelect").value,cfg=state.stateManifest.find(s=>s.name===selected);if(!cfg)return;
     $("stateSummary").innerHTML='<div class="state-summary-card"><div class="state-symbol">MY</div><div><strong>'+esc(cfg.name)+' · Dewan Undangan Negeri</strong><span>'+esc(cfg.summary||"Explore state election data and original constituency results.")+'</span></div></div>';
     const pending=$("statePending"),wrap=$("stateAtlasWrap"),frame=$("stateAtlas"),results=$("stateResultsWrap"),yearWrap=$("stateYearWrap");
