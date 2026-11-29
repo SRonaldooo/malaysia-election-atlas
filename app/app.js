@@ -388,10 +388,10 @@
     $("federalMode").classList.toggle("active",mode==="federal");$("stateMode").classList.toggle("active",mode==="state");if(mode==="state")renderState();setTimeout(()=>{if(mode==="federal"&&mapState.federalMap)mapState.federalMap.invalidateSize();if(mode==="state"&&mapState.stateMap)mapState.stateMap.invalidateSize();},100);
   }
   function renderStats(rows,election){
-    const seats=rows.length;const parties=new Set(rows.map(r=>r.winnerParty).filter(p=>p&&p!=="Not recorded")).size;
+    const seats=rows.length;const parties=new Set(rows.map(r=>r.winnerParty).filter(p=>p&&p!=="Not recorded"&&p!=="Independent"&&p!=="Direct (no party)")).size;
     const valid=rows.reduce((s,r)=>s+(r.validVotes||0),0);const candidateCount=rows.reduce((s,r)=>s+r.candidates.length,0);
     const turnoutRows=rows.filter(r=>r.turnout!=null);const avg=turnoutRows.length?turnoutRows.reduce((s,r)=>s+r.turnout,0)/turnoutRows.length:null;
-    const cards=[["Constituencies",fmt(seats)],["Individual winning parties",fmt(parties)],["Valid votes recorded",fmt(valid||null)],["Candidate entries",fmt(candidateCount)],["Mean turnout",avg==null?"—":avg.toFixed(2)+"%"]];
+    const cards=[["Constituencies",fmt(seats)],["Distinct winning parties",fmt(parties)],["Valid votes recorded",fmt(valid||null)],["Candidate entries",fmt(candidateCount)],["Mean turnout",avg==null?"—":avg.toFixed(2)+"%"]];
     $("federalStats").innerHTML=cards.map(c=>'<div class="stat-card"><b>'+esc(c[1])+'</b><span>'+esc(c[0])+'</span></div>').join("");
     $("federalTableSubtitle").textContent=election.label+" · "+seats+" source constituencies";
   }
@@ -439,7 +439,7 @@
     if(note){
       const missing=rows.length-classified;
       note.textContent=mode==="party"
-        ?"Party view groups individual winning parties under their coalition or recorded affiliation. "+missing+" of "+rows.length+" seats have no separately identifiable party label and are excluded from party subtotals."
+        ?"Party view nests winning parties under their coalition/affiliation. Independent and Direct (no party) winners are shown as separate non-party labels; "+missing+" seats have no identifiable party label."
         :"Coalition view groups each seat by the coalition label recorded in the source. "+missing+" of "+rows.length+" seats have no coalition label.";
     }
   }
@@ -480,10 +480,10 @@
     return aliases[s]||s;
   }
   function renderStateStats(rows,dataset){
-    const seats=rows.length,parties=new Set(rows.map(r=>r.winnerParty).filter(p=>p&&p!=="Not recorded")).size;
+    const seats=rows.length,parties=new Set(rows.map(r=>r.winnerParty).filter(p=>p&&p!=="Not recorded"&&p!=="Independent"&&p!=="Direct (no party)")).size;
     const valid=rows.reduce((s,r)=>s+(r.validVotes||0),0),candidates=rows.reduce((s,r)=>s+r.candidates.length,0);
     const turns=rows.filter(r=>r.turnout!=null),avg=turns.length?turns.reduce((s,r)=>s+r.turnout,0)/turns.length:null;
-    const cards=[["DUN seats in source",fmt(seats)],["Individual winning parties",fmt(parties)],["Valid votes recorded",fmt(valid||null)],["Candidate entries",fmt(candidates)],["Mean turnout",avg==null?"—":avg.toFixed(2)+"%"]];
+    const cards=[["DUN seats in source",fmt(seats)],["Distinct winning parties",fmt(parties)],["Valid votes recorded",fmt(valid||null)],["Candidate entries",fmt(candidates)],["Mean turnout",avg==null?"—":avg.toFixed(2)+"%"]];
     $("stateStats").innerHTML=cards.map(c=>'<div class="stat-card"><b>'+esc(c[1])+'</b><span>'+esc(c[0])+'</span></div>').join("");
     $("stateTableSubtitle").textContent=dataset.label+" · "+seats+" source DUN constituencies";
   }
