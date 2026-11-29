@@ -4,16 +4,16 @@
 <body>
 <header class="site-header">
   <a class="brand" href="./" aria-label="Malaysia Election Atlas home"><span class="brand-mark">MY</span><span><strong>Malaysia Election Atlas</strong><small>Electoral history, mapped</small></span></a>
-  <nav class="mode-switch" aria-label="Choose election type"><button type="button" class="mode-button active" id="federalMode">Federal</button><button type="button" class="mode-button" id="stateMode">State</button></nav>
+  <nav class="mode-switch" aria-label="Choose election type"><button type="button" class="mode-button active" id="federalMode"><span class="mode-icon">P</span> Parliament</button><button type="button" class="mode-button" id="stateMode"><span class="mode-icon">D</span> State assemblies</button></nav>
 </header>
 <main class="page-shell">
-<section class="intro"><div class="eyebrow">An independent electoral research project</div><h1>Malaysia's elections,<br><span>from constituency to constituency.</span></h1><p>Explore federal parliamentary contests and state legislative elections, compare results across time, and follow the changing boundaries of Malaysia's electoral map.</p><div class="intro-tags"><span>Federal elections</span><span>13 states</span><span>Historical results</span><span>Boundary-aware research</span></div></section>
+<section class="intro"><div class="intro-copy"><div class="eyebrow">Malaysia · Electoral history atlas</div><h1>Every election.<br><span>Every constituency.</span></h1><p>Explore who won, how close the contest was, and how Malaysia's electoral boundaries changed through time.</p></div><div class="intro-side"><div class="intro-side-mark">MY</div><div><strong>Since 1955</strong><span>Federal and state election records</span></div><div class="intro-side-divider"></div><div><strong>13 states</strong><span>Parliamentary and DUN contests</span></div></div></section>
 <section id="federalPanel" class="view-panel">
-<div class="section-heading"><div><div class="eyebrow">Nationwide view</div><h2>Federal parliamentary elections</h2><p>Explore constituency-level results from the 1955 Federal Legislative Council election through the 15th General Election in 2022.</p></div><div class="selector-stack"><label for="federalYear">Select election</label><select id="federalYear" aria-label="Select federal election"></select></div></div>
+<div class="section-heading"><div><div class="eyebrow">Nationwide view</div><h2>Federal Parliament</h2><p>Choose a general election to explore parliamentary results across Malaysia. The map follows the delimitation that applied at the time.</p></div><div class="selector-stack"><label for="federalYear">Federal election</label><select id="federalYear" aria-label="Select federal election"></select></div></div>
 <div class="status-line" id="federalStatus" role="status">Loading federal election catalogue…</div><div class="stat-grid" id="federalStats"></div>
 <section class="panel map-panel">
-  <div class="panel-header map-panel-header"><div><h3>Malaysia parliamentary constituency map</h3><p id="federalMapNote">Loading parliamentary boundary layers…</p></div><span class="map-tag">222-seat framework</span></div>
-  <div id="federalMap" class="election-map" role="application" aria-label="Interactive map of Malaysia's parliamentary constituencies"></div>
+  <div class="panel-header map-panel-header"><div><h3>Parliamentary constituency map</h3><p id="federalMapNote">Loading historical boundary layers…</p></div><div class="map-panel-actions"><span class="map-tag" id="federalBoundaryBadge">Historical boundaries</span><button type="button" class="map-reset" id="federalResetMap">Reset view</button></div></div>
+  <div id="federalMap" class="election-map" role="application" aria-label="Interactive map of Malaysia's parliamentary constituencies"></div><div class="map-instruction"><span class="map-instruction-dot"></span> Hover for seat details · Click a constituency to open its candidate profile · Scroll to zoom</div>
   <div id="federalMapLegend" class="map-legend"></div>
 </section>
 <div class="federal-workspace">
@@ -21,16 +21,16 @@
 <div class="table-wrap"><table><thead><tr><th>Seat</th><th>State</th><th>Winning party</th><th>Winner</th><th class="numeric">Majority</th><th class="numeric">Turnout</th></tr></thead><tbody id="federalRows"><tr><td colspan="6" class="empty-cell">Preparing the election dataset…</td></tr></tbody></table></div><div class="panel-foot" id="federalFootnote">Historical results are shown on the constituency boundaries used at the selected election.</div></section>
 <aside class="sidebar-stack"><section class="panel"><div class="panel-header"><div><h3>Seats won</h3><p>Party labels as recorded in the source</p></div></div><div class="party-chart" id="federalPartyChart"><p class="muted">Waiting for results…</p></div></section>
 <section class="panel detail-panel"><div class="panel-header"><div><h3>Constituency profile</h3><p>Choose a row to inspect candidate results</p></div></div><div id="federalDetail" class="detail-content"><p class="muted">No constituency selected.</p></div></section></aside></div>
-<div class="method-note"><strong>Data note:</strong> the source tables are imported from Tindak Malaysia's historical election-results repository. This first release displays source constituency data; boundary-map integration, independent cross-checking and historical party harmonisation are still in progress. The 1955 contest was for the Federal Legislative Council, before the post-independence Parliament.</div>
+<div class="method-note"><strong>About the map:</strong> historical boundary layers are selected by election year using published delimitation datasets. A result is coloured only when its original constituency code matches that boundary vintage. Older or unmapped records remain available in the results table without being reassigned to modern seats.</div>
 </section>
 <section id="statePanel" class="view-panel hidden">
-<div class="section-heading"><div><div class="eyebrow">Choose a state</div><h2>State legislative elections</h2><p>Select one of Malaysia's 13 states to explore its Dewan Undangan Negeri (DUN) elections.</p></div><div class="selector-stack state-selector"><label for="stateSelect">Select state</label><select id="stateSelect" aria-label="Select state"></select><div id="stateYearWrap"><label for="stateYear">Select election</label><select id="stateYear" aria-label="Select state election"></select></div></div></div>
+<div class="section-heading"><div><div class="eyebrow">Choose a state</div><h2>State assemblies</h2><p>Select a state and election year to explore its Dewan Undangan Negeri (DUN) results and the boundaries used at that time.</p></div><div class="selector-stack state-selector"><div class="selector-grid"><div><label for="stateSelect">State</label><select id="stateSelect" aria-label="Select state"></select></div><div id="stateYearWrap"><label for="stateYear">Election year</label><select id="stateYear" aria-label="Select state election"></select></div></div></div></div>
 <div id="stateSummary" class="state-summary"></div>
 <div id="stateResultsWrap" class="hidden">
   <div class="status-line" id="stateStatus" role="status">Select a state election year.</div>
   <div class="map-panel panel">
-    <div class="panel-header map-panel-header"><div><h3 id="stateMapTitle">DUN constituency map</h3><p id="stateMapNote">Loading Peninsular Malaysia DUN boundaries…</p></div><span class="map-tag">2018 boundary layer</span></div>
-    <div id="stateMap" class="election-map" role="application" aria-label="Interactive map of state assembly constituencies"></div>
+    <div class="panel-header map-panel-header"><div><h3 id="stateMapTitle">DUN constituency map</h3><p id="stateMapNote">Loading historical DUN boundaries…</p></div><div class="map-panel-actions"><span class="map-tag" id="stateBoundaryBadge">Historical boundaries</span><button type="button" class="map-reset" id="stateResetMap">Reset view</button></div></div>
+    <div id="stateMap" class="election-map" role="application" aria-label="Interactive map of state assembly constituencies"></div><div class="map-instruction"><span class="map-instruction-dot"></span> Hover for seat details · Click a constituency to open its candidate profile · Scroll to zoom</div>
     <div id="stateMapLegend" class="map-legend"></div>
   </div>
   <div class="stat-grid" id="stateStats"></div>
