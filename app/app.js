@@ -9,7 +9,6 @@
   };
   const STATES = ["Perlis","Kedah","Kelantan","Terengganu","Pulau Pinang","Perak","Selangor","Negeri Sembilan","Melaka","Johor","Pahang","Sabah","Sarawak"];
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
-  function num(value){if(value==null||String(value).trim()==="")return null;const n=Number(String(value).replace(/,/g,"").replace(/%/g,"").trim());return Number.isFinite(n)?n:null;}
   function fmt(value){return value==null?"—":Number(value).toLocaleString("en-MY",{maximumFractionDigits:2});}
   function cleanParty(value){return String(value||"Not recorded").trim()||"Not recorded";}
   function groupParty(value){const text=cleanParty(value);return text.includes(" - ")?text.split(" - ")[0].trim():text;}
@@ -19,17 +18,6 @@
     if(/^DIRECT$/i.test(text))return "Direct (no party)";
     if(/^(?:INDEPENDENT|BEBAS)(?:\s*-.*)?$/i.test(text))return "Independent";
     return text;
-  }
-  function winningPartyName(winner,candidate){
-    const label=String(winner||"").trim();
-    if(/^INDEPENDENT(?:\s*-|$)|^BEBAS(?:\s*-|$)/i.test(label))return "Independent";
-    const parts=label.split(/\s+-\s+/);
-    if(parts.length>1)return normalizePartyName(parts.slice(1).join(" - "));
-    const candidateParty=normalizePartyName(candidate&&candidate.party);
-    const coalitionLabels=["BN","PH","PN","GPS","GRS","PR","SABAH ALLIANCE"];
-    if(candidateParty!=="Not recorded"&&!coalitionLabels.includes(candidateParty.toUpperCase()))return candidateParty;
-    if(coalitionLabels.includes(label.toUpperCase()))return "Not recorded";
-    return normalizePartyName(label);
   }
   function partyTallyValue(row,mode){return mode==="party"?row.winnerParty:(row.group||groupParty(row.winner));}
   function partyDisplay(row){
