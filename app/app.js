@@ -108,8 +108,14 @@
   function stateMapCompatible(year){
     return Number(year)>=2018;
   }
+  function federalFeatureCompatible(feature){
+    if(!federalMapCompatible())return false;
+    // Sabah's current parliamentary layer is post-2018; keep it neutral for GE14.
+    if(featureState(feature)==="SABAH"&&state.year===2018)return false;
+    return true;
+  }
   function federalFeatureRow(feature){
-    if(!federalMapCompatible())return null;
+    if(!federalFeatureCompatible(feature))return null;
     const code=featureCode(feature,"federal");
     return state.rows.find(row=>normalizeMapCode(row.code)===code)||null;
   }
@@ -140,6 +146,7 @@
     const parts=["<b>"+esc(name)+"</b>","<span>"+esc(code)+" · "+esc(p.state||"Malaysia")+"</span>"];
     if(row)parts.push("<span>Winner: "+esc(row.winner||"Not recorded")+"</span>");
     else if(!federalMapCompatible())parts.push("<span>Modern boundary reference only; this election used different boundaries</span>");
+    else if(featureState(feature)==="SABAH"&&state.year===2018)parts.push("<span>2019 Sabah boundary reference; GE14 results are not projected onto this layer</span>");
     else parts.push("<span>No matching result row in the selected source file</span>");
     return parts.join("<br>");
   }
@@ -159,7 +166,8 @@
       if(entry.layer.setTooltipContent)entry.layer.setTooltipContent(federalTooltip(entry.feature));
     });
     if(federalMapCompatible()){
-      setMapMessage("federalMapNote","Party colouring: "+state.year+" results joined to the matching parliamentary codes. Select a polygon for candidate details.");
+      const note=state.year===2018?"GE14 party colouring uses Peninsular 2018 and Sarawak 2015 boundaries; Sabah's post-2018 layer stays neutral.":"GE15 results are joined to the matching 2018/2019/2015 parliamentary boundary codes.";
+      setMapMessage("federalMapNote",note+" Select a coloured polygon for candidate details.");
     }else{
       setMapMessage("federalMapNote","Showing the current 2018/2019/2015 parliamentary boundaries as a geography reference only. "+state.year+" results remain on their original election-year seats in the table; no historical winners are projected onto modern borders.");
     }
