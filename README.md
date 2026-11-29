@@ -59,7 +59,7 @@ Not every state held a DUN election in every federal general-election year. The 
 │   └── sarawak/                 # Historical data + standalone atlas
 ├── methodology/
 │   ├── data-sources.md
-│   └── historical-boundaries.md
+│   └── map-boundaries.md
 └── .github/workflows/
     └── pages.yml
 ```
@@ -101,8 +101,8 @@ Open http://localhost:8000.
 
 ## Roadmap
 
-1. Add period-specific parliamentary boundaries for older federal elections and validate historical seat joins.
-2. Add older DUN boundary layers for Peninsular states and validate their constituency lineages.
+1. Audit parliamentary and all-state DUN historical code joins against the published GeoJSON vintages; document unmatched and ambiguous constituencies.
+2. Expand crosswalk coverage for constituency renamings, splits and mergers, without reallocating historical votes.
 3. Fill historical data gaps and document incomplete state-specific election cycles.
 4. Harmonise party identities across time without erasing original source labels.
 5. Import federal and state by-elections and add candidate histories, electoral swing and margin analysis where geography is comparable.
