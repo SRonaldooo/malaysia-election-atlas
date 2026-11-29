@@ -567,7 +567,8 @@
       }
     }
     renderControl();
-    if (state.layer && String(state.mapYear) !== "2026") state.layer.setStyle(styleFor);
+    if (state.layer && ["2026","2021","2016"].includes(String(state.mapYear))) state.layer.setStyle(styleFor);
+    switchBoundaryGeometry(String(state.mapYear || "2026"));
   }
 
   window.addEventListener("sarawak-history-ready", refreshHistoricalData);
