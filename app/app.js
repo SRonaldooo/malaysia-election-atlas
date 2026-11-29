@@ -254,18 +254,6 @@
         setMapMessage("federalMapNote","Could not load parliamentary boundaries. "+failures.join(" | "),true);
       }
     }
-    if(!mapState.stateMap){
-      mapState.stateMap=L.map("stateMap",{preferCanvas:true,scrollWheelZoom:true}).setView([4.2,102.2],7);
-      addBaseTiles(mapState.stateMap);
-    }
-    if(!mapState.stateGeoJSON&&!mapState.stateLoading){
-      mapState.stateLoading=true;
-      try{
-        mapState.stateGeoJSON=await readGeoJSON(PENINSULAR_DUN_URL);
-        setMapMessage("stateMapNote","Peninsular DUN boundaries loaded. Choose a state to display its constituencies.");
-      }catch(error){setMapMessage("stateMapNote","Could not load the Peninsular DUN boundary layer: "+error.message,true);}
-      mapState.stateLoading=false;
-    }
   }
   async function renderStateMap(cfg,dataset){
     if(!window.L)return;
