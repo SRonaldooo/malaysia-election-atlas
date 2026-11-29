@@ -147,3 +147,23 @@ tbody tr{transition:background .12s ease}
  .panel-header input{width:100%}
  .site-footer{flex-direction:column}
 }
+
+
+/* Unified coalition / individual-party views */
+.tally-panel-header{align-items:center;gap:12px;flex-wrap:wrap}
+.tally-panel-header>div:first-child{min-width:0}
+.tally-toggle{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;padding:3px;background:#0b1724;border:1px solid #2b4056;border-radius:9px}
+.tally-button{border:0;border-radius:6px;background:transparent;color:#9eb0c3;padding:7px 10px;font:700 10px/1.1 system-ui,sans-serif;cursor:pointer;transition:background .15s,color .15s}
+.tally-button:hover{color:#eaf3fc;background:#1a2a3d}
+.tally-button.active{background:#d7e8fa;color:#13263a;box-shadow:0 1px 3px #0004}
+.tally-note{padding:0 14px 12px;color:#8fa5bb;font-size:9px;line-height:1.5}
+.winner-party-sub{display:block;margin-top:4px;color:#91a8be;font-size:10px;line-height:1.35}
+.state-detail-link{display:inline-block;margin-top:8px;color:#a9cfff;font-size:10px;font-weight:750;text-decoration:none;border-bottom:1px dotted #6885a5}
+.state-detail-link:hover{color:#e3f0ff}
+.historical-extra-note{display:none}
+@media(max-width:760px){
+  .tally-panel-header{align-items:flex-start}
+  .tally-toggle{margin-left:0}
+  .tally-button{padding:7px 9px}
+  .winner-party-sub{font-size:9px}
+}
