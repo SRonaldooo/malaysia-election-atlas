@@ -27,6 +27,7 @@
     const candidateParty=normalizePartyName(candidate&&candidate.party);
     const coalitionLabels=["BN","PH","PN","GPS","GRS","PR","SABAH ALLIANCE"];
     if(candidateParty!=="Not recorded"&&!coalitionLabels.includes(candidateParty.toUpperCase()))return candidateParty;
+    if(coalitionLabels.includes(label.toUpperCase()))return "Not recorded";
     return normalizePartyName(label);
   }
   function partyTallyValue(row,mode){return mode==="party"?row.winnerParty:(row.group||groupParty(row.winner));}
@@ -394,20 +395,51 @@
     $("federalTableSubtitle").textContent=election.label+" · "+seats+" source constituencies";
   }
   function renderTallyChart(chartId,noteId,rows,mode){
-    const counts={};let classified=0;
-    rows.forEach(row=>{const label=partyTallyValue(row,mode);if(label&&label!=="Not recorded"){counts[label]=(counts[label]||0)+1;classified++;}});
-    const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
     const chart=$(chartId),note=$(noteId);
-    if(!sorted.length){chart.innerHTML='<p class="muted">No '+(mode==="party"?"individual winning-party":"coalition")+' labels were recorded in this source file.</p>';}
-    else{
-      const max=sorted[0][1];
-      chart.innerHTML=sorted.slice(0,16).map(([party,count])=>'<div class="party-row"><span class="party-name" title="'+esc(party)+'">'+esc(party)+'</span><div class="party-track"><div class="party-fill" style="width:'+(count/max*100).toFixed(1)+'%;background:'+partyColour(party)+'"></div></div><span class="party-count">'+count+'</span></div>').join("");
+    let classified=0;
+    if(mode==="party"){
+      const hierarchy={};
+      rows.forEach(row=>{
+        const party=row.winnerParty;
+        if(!party||party==="Not recorded")return;
+        const coalition=row.group||groupParty(row.winner)||"Affiliation not recorded";
+        if(!hierarchy[coalition])hierarchy[coalition]={};
+        hierarchy[coalition][party]=(hierarchy[coalition][party]||0)+1;
+        classified++;
+      });
+      const groups=Object.entries(hierarchy).map(([coalition,parties])=>({
+        coalition,parties,total:Object.values(parties).reduce((sum,count)=>sum+count,0)
+      })).sort((a,b)=>b.total-a.total||a.coalition.localeCompare(b.coalition));
+      if(!groups.length){
+        chart.innerHTML='<p class="muted">No individual winning-party labels were recorded in this source file.</p>';
+      }else{
+        chart.innerHTML=groups.map(group=>{
+          const entries=Object.entries(group.parties).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+          const max=entries[0][1];
+          return '<section class="tally-group"><div class="tally-group-head"><strong>'+esc(group.coalition)+'</strong><b>'+group.total+' seats</b></div>'+
+            entries.map(([party,count])=>'<div class="party-row tally-party-row"><span class="party-name" title="'+esc(party)+'">'+esc(party)+'</span><div class="party-track"><div class="party-fill" style="width:'+(count/max*100).toFixed(1)+'%;background:'+partyColour(party)+'"></div></div><span class="party-count">'+count+'</span></div>').join("")+
+          '</section>';
+        }).join("");
+      }
+    }else{
+      const counts={};
+      rows.forEach(row=>{
+        const label=partyTallyValue(row,mode);
+        if(label&&label!=="Not recorded"){counts[label]=(counts[label]||0)+1;classified++;}
+      });
+      const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+      if(!sorted.length){
+        chart.innerHTML='<p class="muted">No coalition labels were recorded in this source file.</p>';
+      }else{
+        const max=sorted[0][1];
+        chart.innerHTML=sorted.map(([party,count])=>'<div class="party-row"><span class="party-name" title="'+esc(party)+'">'+esc(party)+'</span><div class="party-track"><div class="party-fill" style="width:'+(count/max*100).toFixed(1)+'%;background:'+partyColour(party)+'"></div></div><span class="party-count">'+count+'</span></div>').join("");
+      }
     }
     if(note){
       const missing=rows.length-classified;
       note.textContent=mode==="party"
-        ?"Party view counts the individual party of each winning candidate where the source identifies it. "+missing+" of "+rows.length+" seats have no separately identifiable party label."
-        :"Coalition view groups the original winning-party labels by their coalition prefix. "+missing+" of "+rows.length+" seats have no coalition label.";
+        ?"Party view groups individual winning parties under their coalition or recorded affiliation. "+missing+" of "+rows.length+" seats have no separately identifiable party label and are excluded from party subtotals."
+        :"Coalition view groups each seat by the coalition label recorded in the source. "+missing+" of "+rows.length+" seats have no coalition label.";
     }
   }
   function renderPartyChart(rows,mode=state.federalTallyMode){renderTallyChart("federalPartyChart","federalTallyNote",rows,mode);}
