@@ -16,6 +16,7 @@ Live site (after GitHub Pages is enabled): https://sronaldooo.github.io/malaysia
 | Federal election selector | 1955 and 1959–2022 (16 imported election datasets) |
 | Federal results explorer | Available: searchable source-seat table, party seat tally, candidate detail |
 | Federal historical boundary map | Not yet integrated |
+| Federal and state by-elections | Not yet imported into the shared explorer |
 | 11 Peninsular states | Source-based DUN results explorer with state-specific year availability; map integration and historical gaps remain |
 | Sabah | Migrated interactive atlas: 15 DUN election years, 1967–2025, candidate-level results and five redelineation crosswalks |
 | Sarawak | Migrated interactive atlas: 10 DUN election years, 1979–2021, predecessor-seat links and the 2026 nomination snapshot |
@@ -31,7 +32,7 @@ The 11 Peninsular state explorers currently include:
 - Separate 2026 results files for Johor, Melaka and Negeri Sembilan.
 - A separate 1978 Kelantan dataset.
 
-Not every state held a DUN election in every federal general-election year. The selector only offers years for which a source dataset has been imported for that state. Missing years are not filled with estimated results. The state explorers remain source imports, not independently audited official statistics.
+Not every state held a DUN election in every federal general-election year. The selector only offers years for which a source dataset has been imported for that state. Missing years are not filled with estimated results. The state explorers remain source imports, not independently audited official statistics. By-elections are not included in this first release, although they are part of the longer-term all-elections scope.
 
 ## Repository layout
 
@@ -97,7 +98,7 @@ Open http://localhost:8000.
 3. Fill historical data gaps and document incomplete state-specific election cycles.
 4. Harmonise party identities across time without erasing original source labels.
 5. Add by-elections, candidate histories, electoral swing and margin analysis where geography is comparable.
-6. Add automated schema, coverage, majority and source-total checks.
+6. Import federal and state by-elections from the available candidate-level and seat-statistics datasets.\n7. Add automated schema, coverage, majority and source-total checks.
 
 ## Licence
 
