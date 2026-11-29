@@ -105,10 +105,31 @@
   function federalFeatureCompatible(feature){return !feature._atlasBoundaryProxy;}
   function stateMapCompatible(year){return !!mapState.stateVintage&&!mapState.stateVintage.proxy;}
   function federalMapCompatible(){return mapState.federalVintages.some(v=>!v.proxy);}
-  function federalFeatureRow(feature){
+  function normalizeMapName(value){
+    return String(value||"").trim().replace(/\\s+/g," ").toUpperCase();
+  }
+  function federalFeatureMatch(feature){
     if(!federalFeatureCompatible(feature))return null;
     const code=featureCode(feature,"federal");
-    return code?state.rows.find(row=>normalizeMapCode(row.code)===code)||null:null;
+    const codeMatch=code?state.rows.find(row=>normalizeMapCode(row.code)===code):null;
+    if(codeMatch)return {row:codeMatch,method:"code"};
+
+    // The 1955 Federal Legislative Council source uses legacy "NO. x" seat
+    // identifiers, while the matching 1954 boundary layer uses P.xxx codes.
+    // Its 52 seat names match the boundary names one-to-one, so permit only
+    // an exact, unique name match for this election (never fuzzy matching).
+    if(Number(state.year)!==1955)return null;
+    const properties=featureProperties(feature);
+    const boundaryName=String(properties.parlimen||properties.parliamentary_name||properties.name||"")
+      .replace(/^P\\.?\\s*\\d+\\s*/i,"");
+    const key=normalizeMapName(boundaryName);
+    if(!key)return null;
+    const matches=state.rows.filter(row=>normalizeMapName(row.name)===key);
+    return matches.length===1?{row:matches[0],method:"exact-name"}:null;
+  }
+  function federalFeatureRow(feature){
+    const match=federalFeatureMatch(feature);
+    return match?match.row:null;
   }
   function stateFeatureRow(feature){
     if(!stateMapCompatible(state.stateSelectedYear)||feature._atlasBoundaryProxy)return null;
@@ -132,12 +153,14 @@
     };
   }
   function federalTooltip(feature){
-    const p=featureProperties(feature),row=federalFeatureRow(feature);
+    const p=featureProperties(feature),match=federalFeatureMatch(feature),row=match&&match.row;
     const name=featureName(feature,"federal"),code=featureCode(feature,"federal");
     const parts=["<b>"+esc(name)+"</b>","<span>"+esc(code)+" · "+esc(p.state||"Malaysia")+"</span>"];
     if(feature._atlasBoundaryProxy)parts.push("<span>Nearest available historical geography reference; no result has been projected onto it</span>");
-    else if(row)parts.push("<span>Coalition: "+esc(row.group||row.winner||"Not recorded")+" · "+(row.winnerParty==="Independent"||row.winnerParty==="Direct (no party)"?"Winner category: ":"Party: ")+esc(row.winnerParty||"Not recorded")+"</span>");
-    else parts.push("<span>No direct constituency-code match in the selected election file</span>");
+    else if(row){
+      if(match.method==="exact-name")parts.push("<span>Matched by exact, unique historical seat name to the 1955 Federal Legislative Council result</span>");
+      parts.push("<span>Coalition: "+esc(row.group||row.winner||"Not recorded")+" · "+(row.winnerParty==="Independent"||row.winnerParty==="Direct (no party)"?"Winner category: ":"Party: ")+esc(row.winnerParty||"Not recorded")+"</span>");
+    }else parts.push("<span>No direct constituency-code match or documented 1955 exact-name match in the selected election file</span>");
     return parts.join("<br>");
   }
   function stateTooltip(feature){
@@ -156,10 +179,13 @@
       if(entry.layer.setTooltipContent)entry.layer.setTooltipContent(federalTooltip(entry.feature));
     });
     const labels=mapState.federalVintages.map(boundaryLabel);
-    const matched=mapState.federalFeatures.filter(entry=>federalFeatureRow(entry.feature)).length;
+    const matches=mapState.federalFeatures.map(entry=>federalFeatureMatch(entry.feature));
+    const matched=matches.filter(Boolean).length;
+    const exactNameMatches=matches.filter(match=>match&&match.method==="exact-name").length;
     const proxyCount=mapState.federalFeatures.filter(entry=>entry.feature._atlasBoundaryProxy).length;
     setMapMessage("federalMapNote",
-      "Election "+state.year+" · "+labels.join(" · ")+". "+matched+" polygons have direct result-code matches"+
+      "Election "+state.year+" · "+labels.join(" · ")+". "+matched+" polygons have direct source-seat matches"+
+      (exactNameMatches?" ("+exactNameMatches+" exact, unique 1955 seat-name matches).":"")+
       (proxyCount?"; "+proxyCount+" use a nearest-vintage reference only.":"; unmatched seats stay neutral."));
     const badge=$("federalBoundaryBadge");
     if(badge)badge.textContent=mapState.federalVintages.map(v=>v.region==="peninsular"?"P"+v.year:v.region==="sabah"?"SB"+v.year:"SR"+v.year).join(" / ")||"No boundary";
@@ -182,10 +208,12 @@
     if(badge)badge.textContent=vintage?(vintage.proxy?"Approx. "+vintage.year:"Boundary "+vintage.year):"Boundary unavailable";
     renderMapLegend("stateMapLegend",state.stateRows,!!(vintage&&!vintage.proxy&&matched>0),state.stateTallyMode);
   }
-  function focusFederalFeature(code){
-    if(!mapState.federalMap)return;
-    const normalized=normalizeMapCode(code);
-    const entry=mapState.federalFeatures.find(item=>featureCode(item.feature,"federal")===normalized);
+  function focusFederalFeature(row){
+    if(!mapState.federalMap||!row)return;
+    const entry=mapState.federalFeatures.find(item=>{
+      const match=federalFeatureMatch(item.feature);
+      return match&&match.row===row;
+    });
     if(entry&&entry.layer.getBounds)mapState.federalMap.fitBounds(entry.layer.getBounds(),{padding:[28,28],maxZoom:10});
   }
   function focusStateFeature(code){
@@ -196,7 +224,7 @@
   }
   function selectFederalMapRow(row){
     if(!row)return;
-    state.selectedCode=row.code;renderRows();renderDetail();focusFederalFeature(row.code);
+    state.selectedCode=row.code;renderRows();renderDetail();focusFederalFeature(row);
   }
   function selectStateMapRow(row){
     if(!row)return;
@@ -226,7 +254,7 @@
               const row=federalFeatureRow(feature);
               if(row)selectFederalMapRow(row);
               else{
-                const message=feature._atlasBoundaryProxy?"This is a reference-only boundary because an earlier digital delimitation is not available.": "No direct source-seat code match; consult the original constituency table.";
+                const message=feature._atlasBoundaryProxy?"This is a reference-only boundary because an earlier digital delimitation is not available.": "No direct source-seat match; consult the original constituency table.";
                 featureLayer.bindPopup("<b>"+esc(featureName(feature,"federal"))+"</b><br>"+message).openPopup(event.latlng);
               }
             });
