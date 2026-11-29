@@ -21,9 +21,9 @@ The shared state results files are stored in `data/states/source/`. They origina
 - The 2023 PRN6 results for Kedah, Kelantan, Negeri Sembilan, Pulau Pinang, Selangor and Terengganu.
 - Separate 2026 result files for Johor, Melaka and Negeri Sembilan.
 
-The state year selector is based on the source-file coverage for the selected state. A missing year does not mean that no state election occurred; it means a suitable source file has not yet been integrated into this shared explorer. Sabah and Sarawak retain their more complete standalone historical datasets and map interfaces.
+The state year selector is based on the source-file coverage for the selected state. A missing year does not mean that no state election occurred; it means a suitable source file has not yet been integrated into this shared explorer. Sabah and Sarawak retain their more complete standalone historical datasets and map interfaces. The upstream repository notes that some derived figures may contain discrepancies and can be updated; imports should therefore be independently audited before formal use.
 
-## Sabah
+## By-elections\n\nFederal and state by-elections (PRK) are not yet imported into the unified explorer. The source catalogues include by-election results from 1957 onwards; integrating these is a planned phase.\n\n## Sabah
 
 Sabah candidate-level DUN election files and redelineation crosswalks are migrated from [SRonaldooo/sabah-election-atlas](https://github.com/SRonaldooo/sabah-election-atlas), sourced primarily from Tindak Malaysia. The original map uses ElectionData.MY's 2019 Sabah DUN delimitation.
 
