@@ -40,9 +40,16 @@ The boundary vintage schedule is stored in `data/boundaries/catalogue.json` so t
 2. Join results using normalized original constituency codes (for example, `N. 1` and `N.01` are treated as the same identifier).
 3. The shared explorer joins by normalized original constituency code by default. It does not use fuzzy matching.
 4. One documented exception applies to the 1955 Federal Legislative Council election: the source uses legacy `NO. x` constituency identifiers, while the 1954 parliamentary boundary layer uses `P.xxx` codes. For that election only, the app permits an exact, unique constituency-name match. The 52 source seat names match the 52 boundary features one-to-one; ambiguous or unmatched names remain neutral.
-5. Colour only a polygon that has a direct code match or this documented exact-name match to an original result from that election. Unmatched polygons remain neutral.
-6. Do not add or prorate votes across predecessor constituencies to fabricate totals for later boundaries.
+5. For the Peninsular state elections in 1959, 1964 and 1969, source DUN codes are in legacy `NO.` / `S.` formats rather than the boundary layer's `N.xx` format. For these years only, the app permits an exact, unique DUN-seat-name match within the same state. The match is accepted only when the boundary seat name is unique in that state's layer and the result name is unique in that state's selected results. No seat-number or fuzzy-name inference is used.
+6. Colour only a polygon that has a direct code match or one of the documented exact-name matches above. Unmatched polygons remain neutral.
+7. Do not add or prorate votes across predecessor constituencies to fabricate totals for later boundaries.
 7. Retain predecessor-seat analysis in the detail panel. It explains how a modern seat relates to older seats, but is not a substitute for an election-year map.
+
+### Audited legacy DUN-name joins
+
+A comparison of the Tindak Malaysia source CSVs with the MECo 1958 Peninsular DUN boundary layer found unique exact seat-name matches for 277 of 282 seats in 1959, 276 of 282 in 1964, and 276 of 282 in the Peninsular portion of 1969. The shared explorer now uses this strict fallback only for those three election years. Seats with spelling or historical naming differences remain neutral until individually researched.
+
+The 1969 source file also contains 48 Sarawak DUN rows. Against the 1968 Sarawak DUN layer, 46 names match uniquely; the two unmatched names remain unresolved. Sarawak's shared selector does not currently expose a 1969 result dataset, so those rows are not presented as a selectable shared-map election.
 
 ### Earliest DUN proxy
 
