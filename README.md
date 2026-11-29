@@ -15,10 +15,10 @@ Live site (after GitHub Pages is enabled): https://sronaldooo.github.io/malaysia
 |---|---|
 | Federal election selector | 1955 and 1959–2022 (16 imported election datasets) |
 | Federal results explorer | Available: searchable source-seat table, party seat tally, candidate detail |
-| Federal parliamentary map | Interactive 222-seat boundary map; result colouring for 2018 and 2022 |
-| 11 Peninsular DUN maps | Interactive 2018 boundary map; result colouring for 2018 onwards where code matches |
+| Federal parliamentary map | Implemented: combines Peninsular, Sabah and Sarawak boundary layers; colours 2018/2022 results when codes match |
+| 11 Peninsular DUN maps | Implemented: 2018 DUN boundary layer filtered by state; colours 2018+ results where codes match |
 | Federal and state by-elections | Not yet imported into the shared explorer |
-| 11 Peninsular states | Source-based DUN results explorer with state-specific year availability; map integration and historical gaps remain |
+| 11 Peninsular states | Source-based DUN results explorer, state-specific year selector and interactive map |
 | Sabah | Migrated interactive atlas: 15 DUN election years, 1967–2025, candidate-level results and five redelineation crosswalks |
 | Sarawak | Migrated interactive atlas: 10 DUN election years, 1979–2021, predecessor-seat links and the 2026 nomination snapshot |
 
@@ -82,7 +82,7 @@ Each migrated state atlas retains its own source notes and technical dependencie
 2. Under **Build and deployment → Source**, choose **GitHub Actions**.
 3. The workflow in `.github/workflows/pages.yml` deploys the static website when commits reach `main`.
 
-The workflow is committed, but the repository's Pages deployment still needs to be enabled in Settings.
+The repository is deployed through GitHub Actions. The published site is [malaysia-election-atlas](https://sronaldooo.github.io/malaysia-election-atlas/).
 
 The site can also be run locally through an HTTP server:
 
