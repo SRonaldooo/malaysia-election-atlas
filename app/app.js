@@ -35,8 +35,9 @@
   function partyDisplay(row){
     const group=row.group||groupParty(row.winner),party=row.winnerParty;
     const same=String(group||"").trim().toUpperCase()===String(party||"").trim().toUpperCase();
+    const identityCaption=party==="Independent"||party==="Direct (no party)"?"Winner category: ":"Party: ";
     return '<span class="party-pill">'+esc(group||row.winner||"Not recorded")+'</span>'+
-      (party&&party!=="Not recorded"&&!same?'<small class="winner-party-sub">Party: '+esc(party)+'</small>':"");
+      (party&&party!=="Not recorded"&&!same?'<small class="winner-party-sub">'+identityCaption+esc(party)+'</small>':"");
   }
   function partyColour(value){
     const known={BN:"#4f6d9e",PH:"#d16b76",PN:"#7862a1",GPS:"#39866e",GRS:"#28795c",WARISAN:"#3d8bb9",DAP:"#3382bc",PAS:"#4f9a70",UMNO:"#3e669d",ALLIANCE:"#8d9baf",INDEPENDENT:"#75869a"};
@@ -194,7 +195,7 @@
     const name=featureName(feature,"federal"),code=featureCode(feature,"federal");
     const parts=["<b>"+esc(name)+"</b>","<span>"+esc(code)+" · "+esc(p.state||"Malaysia")+"</span>"];
     if(feature._atlasBoundaryProxy)parts.push("<span>Nearest available historical geography reference; no result has been projected onto it</span>");
-    else if(row)parts.push("<span>Coalition: "+esc(row.group||row.winner||"Not recorded")+" · Party: "+esc(row.winnerParty||"Not recorded")+"</span>");
+    else if(row)parts.push("<span>Coalition: "+esc(row.group||row.winner||"Not recorded")+" · "+(row.winnerParty==="Independent"||row.winnerParty==="Direct (no party)"?"Winner category: ":"Party: ")+esc(row.winnerParty||"Not recorded")+"</span>");
     else parts.push("<span>No direct constituency-code match in the selected election file</span>");
     return parts.join("<br>");
   }
@@ -203,7 +204,7 @@
     const name=featureName(feature,"state"),code=featureCode(feature,"state");
     const parts=["<b>"+esc(name)+"</b>","<span>"+esc(code)+" · "+esc(p.state||"")+"</span>"];
     if(feature._atlasBoundaryProxy)parts.push("<span>Nearest available DUN boundary reference; this pre-1958 constituency geography is approximate</span>");
-    else if(row)parts.push("<span>Coalition: "+esc(row.group||row.winner||"Not recorded")+" · Party: "+esc(row.winnerParty||"Not recorded")+"</span>");
+    else if(row)parts.push("<span>Coalition: "+esc(row.group||row.winner||"Not recorded")+" · "+(row.winnerParty==="Independent"||row.winnerParty==="Direct (no party)"?"Winner category: ":"Party: ")+esc(row.winnerParty||"Not recorded")+"</span>");
     else parts.push("<span>No direct constituency-code match in the selected election file</span>");
     return parts.join("<br>");
   }
@@ -375,7 +376,7 @@
       return;
     }
     el.innerHTML=entries.map(([party,count])=>'<span class="legend-item"><i class="legend-swatch" style="background:'+partyColour(party)+'"></i>'+esc(party)+' <b>'+count+'</b></span>').join("")+
-      '<span class="legend-muted">Colour indicates '+(mode==="party"?"individual winning party":"coalition")+'; unmatched polygons remain neutral.</span>';
+      '<span class="legend-muted">Colour indicates '+(mode==="party"?"individual party / winner category":"coalition")+'; unmatched polygons remain neutral.</span>';
   }
 
   function populateSelects(){
@@ -457,7 +458,7 @@
     const row=state.rows.find(r=>r.code===state.selectedCode);
     if(!row){$("federalDetail").innerHTML='<p class="muted">Choose a constituency row to inspect its candidates.</p>';return;}
     const candidates=row.candidates.slice().sort((a,b)=>(b.votes||-1)-(a.votes||-1));
-    $("federalDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">Individual winning party: '+esc(row.winnerParty)+'</div>':"")+
+    $("federalDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">'+(row.winnerParty==="Independent"||row.winnerParty==="Direct (no party)"?"Winner category: ":"Individual winning party: ")+ ''+esc(row.winnerParty)+'</div>':"")+
       '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+
       (row.uncontested?'<p class="muted">Source marks this constituency as uncontested.</p>':"")+'<div class="candidate-list"><div class="eyebrow">Candidates recorded in source</div>'+
       (candidates.length?candidates.map(c=>'<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(normalizePartyName(c.party))+'"></span><div><div class="candidate-name">'+esc(c.name)+'</div><div class="candidate-party">'+esc(normalizePartyName(c.party))+(c.coalition&&String(c.coalition).toUpperCase()!==String(c.party||"").toUpperCase()?" · "+esc(c.coalition):"")+'</div></div><div class="candidate-votes">'+esc(fmt(c.votes))+'</div></div>').join(""):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'</div>';
@@ -501,7 +502,7 @@
     const row=state.stateRows.find(r=>r.code===state.stateSelectedCode);
     if(!row){$("stateDetail").innerHTML='<p class="muted">Choose a DUN row to inspect its candidates.</p>';return;}
     const candidates=row.candidates.slice().sort((a,b)=>(b.votes||-1)-(a.votes||-1));
-    $("stateDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">Individual winning party: '+esc(row.winnerParty)+'</div>':"")+
+    $("stateDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">'+(row.winnerParty==="Independent"||row.winnerParty==="Direct (no party)"?"Winner category: ":"Individual winning party: ")+ ''+esc(row.winnerParty)+'</div>':"")+
       '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+
       (row.uncontested?'<p class="muted">Source marks this constituency as uncontested.</p>':"")+
       '<div class="candidate-list"><div class="eyebrow">Candidates recorded in source</div>'+
