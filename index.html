@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09121d"><meta name="description" content="Explore Malaysia's federal and state election history through interactive maps and constituency-level results."><title>Malaysia Election Atlas</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="./app/styles.css?v=20261129-historical3"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script><script src="./app/app.js?v=20261129-historical3" defer></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09121d"><meta name="description" content="Explore Malaysia's federal and state election history through interactive maps and constituency-level results."><title>Malaysia Election Atlas</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="./app/styles.css?v=20261129-unified-party1"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script><script src="./app/app.js?v=20261129-unified-party1" defer></script></head>
 <body>
 <header class="site-header">
   <a class="brand" href="./" aria-label="Malaysia Election Atlas home"><span class="brand-mark">MY</span><span><strong>Malaysia Election Atlas</strong><small>Electoral history, mapped</small></span></a>
@@ -18,8 +18,8 @@
 </section>
 <div class="federal-workspace">
 <section class="panel results-panel"><div class="panel-header"><div><h3>Constituency results</h3><p id="federalTableSubtitle">Search and select a parliamentary constituency</p></div><input id="federalSearch" type="search" placeholder="Search seat, state, party or candidate…" aria-label="Search federal results"></div>
-<div class="table-wrap"><table><thead><tr><th>Seat</th><th>State</th><th>Winning party</th><th>Winner</th><th class="numeric">Majority</th><th class="numeric">Turnout</th></tr></thead><tbody id="federalRows"><tr><td colspan="6" class="empty-cell">Preparing the election dataset…</td></tr></tbody></table></div><div class="panel-foot" id="federalFootnote">Historical results are shown on the constituency boundaries used at the selected election.</div></section>
-<aside class="sidebar-stack"><section class="panel"><div class="panel-header"><div><h3>Seats won</h3><p>Party labels as recorded in the source</p></div></div><div class="party-chart" id="federalPartyChart"><p class="muted">Waiting for results…</p></div></section>
+<div class="table-wrap"><table><thead><tr><th>Seat</th><th>State</th><th>Coalition / party</th><th>Winner</th><th class="numeric">Majority</th><th class="numeric">Turnout</th></tr></thead><tbody id="federalRows"><tr><td colspan="6" class="empty-cell">Preparing the election dataset…</td></tr></tbody></table></div><div class="panel-foot" id="federalFootnote">Historical results are shown on the constituency boundaries used at the selected election.</div></section>
+<aside class="sidebar-stack"><section class="panel"><div class="panel-header tally-panel-header"><div><h3>Seats won</h3><p>Switch between coalition totals and each winning party</p></div><div class="tally-toggle" role="group" aria-label="Federal seat tally"><button type="button" class="tally-button active" data-scope="federal" data-tally="coalition">Coalitions</button><button type="button" class="tally-button" data-scope="federal" data-tally="party">Parties</button></div></div><div class="party-chart" id="federalPartyChart"><p class="muted">Waiting for results…</p></div><div class="tally-note" id="federalTallyNote">Coalition seat totals.</div></section>
 <section class="panel detail-panel"><div class="panel-header"><div><h3>Constituency profile</h3><p>Choose a row to inspect candidate results</p></div></div><div id="federalDetail" class="detail-content"><p class="muted">No constituency selected.</p></div></section></aside></div>
 <div class="method-note"><strong>About the map:</strong> historical boundary layers are selected by election year using published delimitation datasets. A result is coloured only when its original constituency code matches that boundary vintage. Older or unmapped records remain available in the results table without being reassigned to modern seats.</div>
 </section>
@@ -37,17 +37,17 @@
   <div class="federal-workspace">
     <section class="panel results-panel">
       <div class="panel-header"><div><h3>DUN constituency results</h3><p id="stateTableSubtitle">Source-seat results for the selected state and year</p></div><input id="stateSearch" type="search" placeholder="Search DUN, candidate or party…" aria-label="Search state DUN results"></div>
-      <div class="table-wrap"><table><thead><tr><th>DUN seat</th><th>Parliamentary seat</th><th>Winning party</th><th>Winner</th><th class="numeric">Majority</th><th class="numeric">Turnout</th></tr></thead><tbody id="stateRows"><tr><td colspan="6" class="empty-cell">Select a year.</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>DUN seat</th><th>Parliamentary seat</th><th>Coalition / party</th><th>Winner</th><th class="numeric">Majority</th><th class="numeric">Turnout</th></tr></thead><tbody id="stateRows"><tr><td colspan="6" class="empty-cell">Select a year.</td></tr></tbody></table></div>
       <div class="panel-foot" id="stateFootnote">Historical result rows preserve the original DUN constituency names and codes.</div>
     </section>
     <aside class="sidebar-stack">
-      <section class="panel"><div class="panel-header"><div><h3>Seats won</h3><p>Party/coalition labels recorded in source</p></div></div><div class="party-chart" id="statePartyChart"><p class="muted">Waiting for results…</p></div></section>
+      <section class="panel"><div class="panel-header tally-panel-header"><div><h3>Seats won</h3><p>Switch between coalition totals and each winning party</p></div><div class="tally-toggle" role="group" aria-label="State seat tally"><button type="button" class="tally-button active" data-scope="state" data-tally="coalition">Coalitions</button><button type="button" class="tally-button" data-scope="state" data-tally="party">Parties</button></div></div><div class="party-chart" id="statePartyChart"><p class="muted">Waiting for results…</p></div><div class="tally-note" id="stateTallyNote">Coalition seat totals.</div></section>
       <section class="panel"><div class="panel-header"><div><h3>DUN profile</h3><p>Choose a row to inspect candidates</p></div></div><div id="stateDetail" class="detail-content"><p class="muted">No DUN selected.</p></div></section>
     </aside>
   </div>
 </div>
 <div id="statePending" class="pending-panel hidden"></div>
-<div id="stateAtlasWrap" class="state-atlas-wrap hidden"><div class="embedded-heading"><div><span class="live-dot"></span><strong id="embeddedTitle">State election atlas</strong><span id="embeddedMeta"></span></div><a id="openStandalone" href="#" target="_blank" rel="noopener">Open atlas separately ↗</a></div><iframe id="stateAtlas" title="State election atlas" loading="lazy"></iframe></div>
+<div class="historical-extra-note">Sabah and Sarawak also retain detailed standalone predecessor-seat research atlases, linked above when available.</div>
 </section>
 <footer class="site-footer"><span>Malaysia Election Atlas · Independent, non-partisan research</span><span><a href="https://github.com/SRonaldooo/malaysia-election-atlas" target="_blank" rel="noopener">GitHub repository</a> · <a href="./README.md">Methodology & sources</a></span></footer>
 </main>
