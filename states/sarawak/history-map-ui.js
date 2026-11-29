@@ -318,6 +318,7 @@
   let historicalBoundaryLayer = null;
   let historicalBoundaryYear = null;
   let historicalBoundaryToken = 0;
+  let historicalBaseGuardInstalled = false;
 
   function boundaryVintage(year) {
     const value = Number(year);
@@ -421,6 +422,19 @@
     return Number.isFinite(n) ? new Intl.NumberFormat("en-MY").format(n) : "—";
   }
 
+  function installHistoricalBaseLayerGuard() {
+    if (historicalBaseGuardInstalled || !map) return;
+    historicalBaseGuardInstalled = true;
+    map.on("layeradd", event => {
+      Promise.resolve().then(() => {
+        const currentMode = ["2026", "2021", "2016"].includes(String(state.mapYear || "2026"));
+        if (!currentMode && state.layer && event.layer === state.layer && map.hasLayer(state.layer)) {
+          map.removeLayer(state.layer);
+        }
+      });
+    });
+  }
+
   async function loadHistoricalBoundary(year, token) {
     const vintage = boundaryVintage(year);
     const url = "https://lake.electiondata.my/maps/delimitations/sarawak_" + vintage + "_dun.geojson";
@@ -488,6 +502,7 @@
   }
 
   async function switchBoundaryGeometry(year) {
+    installHistoricalBaseLayerGuard();
     const value = String(year);
     const token = ++historicalBoundaryToken;
     if (value === "2026" || value === "2021" || value === "2016") {
