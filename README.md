@@ -7,7 +7,7 @@ The website has two top-level modes:
 - **Federal** — select a federal election and explore original parliamentary constituency results.
 - **State** — select one of the 13 states, then browse that state's DUN election datasets or open its migrated interactive map.
 
-Live site (after GitHub Pages is enabled): https://sronaldooo.github.io/malaysia-election-atlas/
+Live site: https://sronaldooo.github.io/malaysia-election-atlas/
 
 ## First release status
 
@@ -94,12 +94,12 @@ Open http://localhost:8000.
 
 ## Roadmap
 
-1. Add the national parliamentary map and redelineation-aware Federal historical views.
-2. Add separate DUN map layers for the 11 Peninsular states.
+1. Add period-specific parliamentary boundaries for older federal elections and validate historical seat joins.
+2. Add older DUN boundary layers for Peninsular states and validate their constituency lineages.
 3. Fill historical data gaps and document incomplete state-specific election cycles.
 4. Harmonise party identities across time without erasing original source labels.
-5. Add by-elections, candidate histories, electoral swing and margin analysis where geography is comparable.
-6. Import federal and state by-elections from the available candidate-level and seat-statistics datasets.\n7. Add automated schema, coverage, majority and source-total checks.
+5. Import federal and state by-elections and add candidate histories, electoral swing and margin analysis where geography is comparable.
+6. Add automated schema, coverage, majority and source-total checks.
 
 ## Licence
 
