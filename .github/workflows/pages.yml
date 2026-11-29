@@ -23,12 +23,26 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and audit election datasets
+        run: python scripts/build_data.py
+
+      - name: Run data pipeline tests
+        run: python -m unittest discover -s scripts -p "test_*.py" -v
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
+
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
