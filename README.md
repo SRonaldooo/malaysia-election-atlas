@@ -20,7 +20,7 @@ Live site: https://sronaldooo.github.io/malaysia-election-atlas/
 | Federal and state by-elections | Not yet imported into the shared explorer |
 | All 13 states | Shared DUN results explorer, state/year selectors, interactive map, searchable table, candidate profiles, coalition and nested party seat tallies |
 | Sabah | Shared explorer: 15 DUN election years (1967–2025), candidate-level results and historical boundaries; supplementary predecessor/crosswalk atlas remains linked |
-| Sarawak | Shared explorer: 10 DUN election years (1979–2021), original-seat candidate results, predecessor links and historical boundaries; supplementary 2026 nomination/predecessor atlas remains linked |
+| Sarawak | Shared explorer: 11 DUN election datasets (1969–2021), including the first direct election held across 1969–1970; original-seat results, predecessor links and historical boundaries |
 
 The 1955 Federal dataset is the pre-independence Federal Legislative Council election. It is intentionally distinguished from later parliamentary general elections.
 
@@ -33,7 +33,7 @@ The Peninsular state datasets in the shared explorer currently include:
 - Separate 2026 results files for Johor, Melaka and Negeri Sembilan.
 - A separate 1978 Kelantan dataset.
 
-The Sabah and Sarawak election returns are normalized into `data/states/history/sabah.json` and `data/states/history/sarawak.json` for the same shared interface. Sarawak's older results are kept as distinct original constituencies; the predecessor relationships are metadata, not a basis for adding or reallocating votes.
+The Sabah election returns and later Sarawak elections are normalized into `data/states/history/sabah.json` and `data/states/history/sarawak.json` for the shared interface. The first direct Sarawak election (1969–1970) is separately imported from the preserved `data/states/source/1969.csv`. Sarawak's older results are kept as distinct original constituencies; predecessor relationships are metadata, not a basis for adding or reallocating votes.
 
 Not every state held a DUN election in every federal general-election year. The selector only offers years for which a source dataset has been imported for that state. Missing years are not filled with estimated results. The state explorers remain source imports, not independently audited official statistics. By-elections are not included in this first release, although they are part of the longer-term all-elections scope.
 
