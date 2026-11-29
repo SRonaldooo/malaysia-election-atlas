@@ -421,13 +421,15 @@
     $("federalRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.selectedCode=tr.dataset.code;renderRows();renderDetail();focusFederalFeature(state.selectedCode);}));
   }
   function renderDetail(){
-    $("federalDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">Individual winning party: '+esc(row.winnerParty)+'</div>':"")+
+    const row=state.rows.find(r=>r.code===state.selectedCode);
+    if(!row){$("federalDetail").innerHTML='<p class="muted">Choose a constituency row to inspect its candidates.</p>';return;}
     const candidates=row.candidates.slice().sort((a,b)=>(b.votes||-1)-(a.votes||-1));
-    $("federalDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div><span class="party-pill">'+esc(row.winner||"Winning party not recorded")+'</span>'+
+    $("federalDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">Individual winning party: '+esc(row.winnerParty)+'</div>':"")+
       '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+
       (row.uncontested?'<p class="muted">Source marks this constituency as uncontested.</p>':"")+'<div class="candidate-list"><div class="eyebrow">Candidates recorded in source</div>'+
       (candidates.length?candidates.map(c=>'<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(c.party)+'"></span><div><div class="candidate-name">'+esc(c.name)+'</div><div class="candidate-party">'+esc(c.party)+(c.coalition&&String(c.coalition).toUpperCase()!==String(c.party||"").toUpperCase()?" · "+esc(c.coalition):"")+'</div></div><div class="candidate-votes">'+esc(fmt(c.votes))+'</div></div>').join(""):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'</div>';
   }
+
   async function loadFederal(year){
     const token=++state.federalLoadToken;
     const election=state.federal.find(e=>String(e.year)===String(year));if(!election)return;state.year=Number(year);state.selectedCode=null;
@@ -464,14 +466,15 @@
   }
   function renderStateDetail(){
     const row=state.stateRows.find(r=>r.code===state.stateSelectedCode);
-    $("stateDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">Individual winning party: '+esc(row.winnerParty)+'</div>':"")+
+    if(!row){$("stateDetail").innerHTML='<p class="muted">Choose a DUN row to inspect its candidates.</p>';return;}
     const candidates=row.candidates.slice().sort((a,b)=>(b.votes||-1)-(a.votes||-1));
-    $("stateDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div><span class="party-pill">'+esc(row.winner||"Winning party not recorded")+'</span>'+
+    $("stateDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">Individual winning party: '+esc(row.winnerParty)+'</div>':"")+
       '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+
       (row.uncontested?'<p class="muted">Source marks this constituency as uncontested.</p>':"")+
       '<div class="candidate-list"><div class="eyebrow">Candidates recorded in source</div>'+
       (candidates.length?candidates.map(c=>'<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(c.party)+'"></span><div><div class="candidate-name">'+esc(c.name)+'</div><div class="candidate-party">'+esc(c.party)+(c.coalition&&String(c.coalition).toUpperCase()!==String(c.party||"").toUpperCase()?" · "+esc(c.coalition):"")+'</div></div><div class="candidate-votes">'+esc(fmt(c.votes))+'</div></div>').join(""):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'</div>';
   }
+
   async function loadStateResults(key,cfg){
     const token=++state.stateLoadToken;
     const dataset=cfg.datasets.find(d=>d.key===key);if(!dataset)return;
