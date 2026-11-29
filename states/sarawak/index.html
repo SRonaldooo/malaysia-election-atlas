@@ -61,8 +61,8 @@
         const tooltipBindDynamic = "layer.bindTooltip(()=>tooltipHTML(s),{sticky:true,direction:'auto',opacity:.98});";
         if (!yearReadyHtml.includes(tooltipBind)) throw new Error("Could not find tooltip binding for historical year updates.");
         yearReadyHtml = yearReadyHtml.replace(tooltipBind, tooltipBindDynamic);
-        const historyScript = '<script src="./history-ui.js?v=20261129-historical-boundaries2"></scr' + 'ipt>';
-        const historyMapScript = '<script src="./history-map-ui.js?v=20261129-historical-boundaries2"></scr' + 'ipt>';
+        const historyScript = '<script src="./history-ui.js?v=20261129-historical-boundaries3"></scr' + 'ipt>';
+        const historyMapScript = '<script src="./history-map-ui.js?v=20261129-historical-boundaries3"></scr' + 'ipt>';
         const enhancedHtml = yearReadyHtml.replace("</body>", historyScript + historyMapScript + "</body>");
         if (enhancedHtml === yearReadyHtml) throw new Error("Could not find the atlas body end for the historical detail and map controls.");
         document.open();
