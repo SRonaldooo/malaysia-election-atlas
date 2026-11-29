@@ -1,18 +1,12 @@
 "use strict";
 (function(){
   const $ = id => document.getElementById(id);
-  const state = {mode:"federal",federal:[],stateManifest:[],rows:[],selectedCode:null,year:2022,stateRows:[],stateSelectedCode:null,stateSelectedYear:null,federalLoadToken:0,stateLoadToken:0};
+  const state = {mode:"federal",federal:[],stateManifest:[],boundaries:null,rows:[],selectedCode:null,year:2022,stateRows:[],stateSelectedCode:null,stateSelectedYear:null,federalLoadToken:0,stateLoadToken:0};
   const mapState = {
     federalMap:null,stateMap:null,federalFeatures:[],stateFeatures:[],
-    federalLoaded:false,stateGeoJSON:null,stateLayer:null,currentState:"",
-    federalLoading:false,stateLoading:false
+    federalLayers:[],stateLayer:null,boundaryCache:new Map(),
+    federalVintages:[],stateVintage:null,currentState:""
   };
-  const FEDERAL_BOUNDARIES = [
-    {region:"Peninsular Malaysia",url:"https://lake.electiondata.my/maps/delimitations/peninsular_2018_parlimen.geojson"},
-    {region:"Sabah",url:"https://lake.electiondata.my/maps/delimitations/sabah_2019_parlimen.geojson"},
-    {region:"Sarawak",url:"https://lake.electiondata.my/maps/delimitations/sarawak_2015_parlimen.geojson"}
-  ];
-  const PENINSULAR_DUN_URL = "https://lake.electiondata.my/maps/delimitations/peninsular_2018_dun.geojson";
   const STATES = ["Perlis","Kedah","Kelantan","Terengganu","Pulau Pinang","Perak","Selangor","Negeri Sembilan","Melaka","Johor","Pahang","Sabah","Sarawak"];
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
   function num(value){if(value==null||String(value).trim()==="")return null;const n=Number(String(value).replace(/,/g,"").replace(/%/g,"").trim());return Number.isFinite(n)?n:null;}
