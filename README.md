@@ -15,7 +15,8 @@ Live site (after GitHub Pages is enabled): https://sronaldooo.github.io/malaysia
 |---|---|
 | Federal election selector | 1955 and 1959–2022 (16 imported election datasets) |
 | Federal results explorer | Available: searchable source-seat table, party seat tally, candidate detail |
-| Federal historical boundary map | Not yet integrated |
+| Federal parliamentary map | Interactive 222-seat boundary map; result colouring for 2018 and 2022 |
+| 11 Peninsular DUN maps | Interactive 2018 boundary map; result colouring for 2018 onwards where code matches |
 | Federal and state by-elections | Not yet imported into the shared explorer |
 | 11 Peninsular states | Source-based DUN results explorer with state-specific year availability; map integration and historical gaps remain |
 | Sabah | Migrated interactive atlas: 15 DUN election years, 1967–2025, candidate-level results and five redelineation crosswalks |
@@ -64,7 +65,7 @@ Not every state held a DUN election in every federal general-election year. The 
 
 An election result belongs to the boundaries in use at that election. If an old constituency was later split or merged, the old result must not be represented as if it were a result on modern boundaries.
 
-This project preserves original source-seat data and uses documented predecessor links where available. It does not add predecessor votes together, prorate them, or invent modern-boundary vote totals. Federal historical boundary mapping and historical boundary mapping for the 11 Peninsular state explorers are not yet implemented.
+This project preserves original source-seat data and uses documented predecessor links where available. It does not add predecessor votes together, prorate them, or invent modern-boundary vote totals. Federal and Peninsular state maps currently use modern boundary reference layers for all years. Party colouring is enabled only where the selected results align with those boundary codes; older years stay neutral until period-specific boundary layers and crosswalks are implemented. See [map boundary methodology](methodology/map-boundaries.md).
 
 ## Sources and attribution
 
@@ -73,7 +74,7 @@ This project preserves original source-seat data and uses documented predecessor
 - [Original Sabah Election Atlas](https://github.com/SRonaldooo/sabah-election-atlas).
 - [Original Sarawak Election 2026 Atlas](https://github.com/SRonaldooo/sarawak-election-2026).
 
-Each migrated state atlas retains its own source notes and technical dependencies. See `states/sabah/README.md` and `states/sarawak/README.md`.
+Each migrated state atlas retains its own source notes and technical dependencies. The shared Leaflet map layers, compatibility rules and external dependencies are documented in [methodology/map-boundaries.md](methodology/map-boundaries.md). See `states/sabah/README.md` and `states/sarawak/README.md`.
 
 ## Deploy with GitHub Pages
 
