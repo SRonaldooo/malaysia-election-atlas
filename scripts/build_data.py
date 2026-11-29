@@ -1,0 +1,425 @@
+#!/usr/bin/env python3
+"""Build the Atlas's browser-ready JSON from its preserved source files.
+
+Uses only the Python standard library. Source CSVs and migrated Sabah/Sarawak
+JSON remain untouched; generated files are disposable build artefacts.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import Any
+from io import StringIO
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "data" / "build"
+
+
+def read_json(path: Path) -> Any:
+    with path.open("r", encoding="utf-8-sig") as handle:
+        return json.load(handle)
+
+
+def write_json(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(value, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def norm_header(value: str) -> str:
+    return re.sub(r"\s+", " ", str(value or "").strip().upper()).rstrip(".")
+
+
+def header_key(value: str) -> str:
+    """Normalize known spelling drift in source column headings."""
+    value = norm_header(value)
+    return value.replace("INDEPDENDENT", "INDEPENDENT")
+
+
+def find_header(headers: list[str], choices: tuple[str, ...]) -> str | None:
+    indexed = {header_key(header): header for header in headers}
+    for choice in choices:
+        match = indexed.get(header_key(choice))
+        if match is not None:
+            return match
+    return None
+
+
+def cell(row: dict[str, str | None], header: str | None) -> str:
+    if not header:
+        return ""
+    value = row.get(header)
+    return str(value or "").strip()
+
+
+def number(value: Any) -> int | float | None:
+    if value is None:
+        return None
+    text = str(value).strip().replace(",", "").replace("%", "")
+    if not text:
+        return None
+    try:
+        result = float(text)
+    except ValueError:
+        return None
+    if not (float("-inf") < result < float("inf")):
+        return None
+    return int(result) if result.is_integer() else result
+
+
+def canonical_state(value: str) -> str:
+    state = re.sub(r"\s+", " ", str(value or "").strip().upper())
+    aliases = {
+        "JOHORE": "JOHOR",
+        "PENANG": "PULAU PINANG",
+        "PENANG (SETTLEMENT OF)": "PULAU PINANG",
+        "PULAU PINANG (SETTLEMENT OF)": "PULAU PINANG",
+        "TRENGGANU": "TERENGGANU",
+        "NEGRI SEMBILAN": "NEGERI SEMBILAN",
+        "MALACCA": "MELAKA",
+        "MALACCA (SETTLEMENT OF MALACCA)": "MELAKA",
+    }
+    return aliases.get(state, state)
+
+
+def group_party(value: str) -> str:
+    text = str(value or "Not recorded").strip() or "Not recorded"
+    return text.split(" - ", 1)[0].strip()
+
+
+def normalize_party_name(value: str) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return "Not recorded"
+    if text.upper() == "DIRECT":
+        return "Direct (no party)"
+    if re.match(r"^(INDEPENDENT|BEBAS)(?:\s*-.*)?$", text, re.I):
+        return "Independent"
+    return text
+
+
+def winning_party_name(winner: str, candidate: dict[str, Any] | None) -> str:
+    label = str(winner or "").strip()
+    if re.match(r"^(INDEPENDENT|BEBAS)(?:\s*-|$)", label, re.I):
+        return "Independent"
+    parts = re.split(r"\s+-\s+", label)
+    if len(parts) > 1:
+        return normalize_party_name(" - ".join(parts[1:]))
+    candidate_party = normalize_party_name(
+        str(candidate.get("party", "")) if candidate else ""
+    )
+    coalition_labels = {"BN", "PH", "PN", "GPS", "GRS", "PR", "SABAH ALLIANCE"}
+    if candidate_party != "Not recorded" and candidate_party.upper() not in coalition_labels:
+        return candidate_party
+    if label.upper() in coalition_labels:
+        return "Not recorded"
+    return normalize_party_name(label)
+
+
+def parse_csv_text(text: str, year: int, kind: str) -> list[dict[str, Any]]:
+    """Mirror the existing Atlas row shape while moving parsing to build time."""
+    reader = csv.DictReader(StringIO(text.lstrip("\ufeff")))
+    if not reader.fieldnames:
+        raise ValueError(f"{year} {kind}: CSV has no header row")
+    headers = [str(header or "").strip() for header in reader.fieldnames]
+
+    is_state = kind == "state"
+    code_header = find_header(
+        headers,
+        (
+            ("STATE CONSTITUENCY CODE", "DUN CONSTITUENCY CODE", "UNIQUE CODE")
+            if is_state
+            else (
+                "PARLIAMENTARY CONSTITUENCY CODE",
+                "FEDERAL LEGISLATIVE CONSTITUENCY CODE",
+                "UNIQUE CODE",
+            )
+        ),
+    )
+    name_header = find_header(
+        headers,
+        (
+            ("STATE CONSTITUENCY NAME", "DUN CONSTITUENCY NAME", "STATE CONSTITUENCY")
+            if is_state
+            else (
+                "PARLIAMENTARY CONSTITUENCY NAME",
+                "FEDERAL LEGISLATIVE COUNCIL CONSTITUENCY NAME",
+            )
+        ),
+    )
+    if not find_header(headers, ("STATE",)):
+        raise ValueError(f"{year} {kind}: required STATE column is missing")
+    if not find_header(headers, ("WINNING PARTY",)):
+        raise ValueError(f"{year} {kind}: required WINNING PARTY column is missing")
+    if not code_header or not name_header:
+        raise ValueError(f"{year} {kind}: constituency code/name columns are missing")
+
+    parent_code_header = find_header(
+        headers, ("PARLIAMENTARY CONSTITUENCY CODE", "PARLIAMENTARY CODE")
+    )
+    parent_name_header = find_header(
+        headers,
+        ("PARLIAMENTARY CONSTITUENCY NAME", "PARLIAMENTARY NAME", "PARLIAMENTARY SEAT"),
+    )
+    winner_header = find_header(headers, ("WINNING PARTY",))
+    majority_header = find_header(headers, ("WINNING MAJORITY",))
+    turnout_header = find_header(headers, ("TURNOUT (%)", "TURNOUT"))
+    electorate_header = find_header(headers, ("TOTAL ELECTORATE",))
+    valid_header = find_header(headers, ("TOTAL VALID VOTES",))
+    uncontested_header = find_header(headers, ("UNCONTESTED VICTORY",))
+
+    candidate_headers = [
+        header
+        for header in headers
+        if re.search(r" CANDIDATE(?: NAME)?$", header, re.I)
+        and norm_header(header) not in {"CANDIDATE", "CANDIDATE NAME", "WINNING CANDIDATE"}
+    ]
+    normalized_headers = {header_key(header): header for header in headers}
+    rows: list[dict[str, Any]] = []
+
+    for row_index, raw in enumerate(reader, start=1):
+        if not any(str(value or "").strip() for value in raw.values()):
+            continue
+        winner = cell(raw, winner_header)
+        candidates: list[dict[str, Any]] = []
+        for candidate_header in candidate_headers:
+            candidate_name = cell(raw, candidate_header)
+            if not candidate_name:
+                continue
+            party = re.sub(r" CANDIDATE(?: NAME)?$", "", candidate_header, flags=re.I).strip()
+            party_key = header_key(party)
+            vote_header = normalized_headers.get(party_key + " VOTE")
+            if vote_header is None:
+                vote_header = normalized_headers.get(party_key + " CANDIDATE VOTE")
+            candidates.append(
+                {
+                    "name": candidate_name,
+                    "party": party,
+                    "votes": number(cell(raw, vote_header)),
+                }
+            )
+
+        winning_group = group_party(winner).upper()
+        winner_candidate = next(
+            (candidate for candidate in candidates if candidate["party"].upper() == winning_group),
+            None,
+        )
+        if not winner_candidate and candidates:
+            with_votes = [candidate for candidate in candidates if candidate["votes"] is not None]
+            winner_candidate = (
+                sorted(with_votes, key=lambda candidate: candidate["votes"], reverse=True)[0]
+                if with_votes
+                else candidates[0]
+            )
+
+        code = cell(raw, code_header) or f"Seat {row_index}"
+        name = cell(raw, name_header) or code
+        uncontested_value = cell(raw, uncontested_header)
+        rows.append(
+            {
+                "id": code,
+                "code": code,
+                "name": name,
+                "state": cell(raw, find_header(headers, ("STATE",))),
+                "parentCode": cell(raw, parent_code_header),
+                "parentName": cell(raw, parent_name_header),
+                "winner": winner,
+                "group": group_party(winner),
+                "winnerCandidate": winner_candidate["name"] if winner_candidate else "",
+                "winnerParty": winning_party_name(winner, winner_candidate),
+                "majority": number(cell(raw, majority_header)),
+                "turnout": number(cell(raw, turnout_header)),
+                "electorate": number(cell(raw, electorate_header)),
+                "validVotes": number(cell(raw, valid_header)),
+                "uncontested": uncontested_value.upper() in {"Y", "YES", "TRUE", "1"},
+                "candidates": candidates,
+                "year": year,
+            }
+        )
+    return rows
+
+
+def read_csv_rows(path: Path, year: int, kind: str) -> list[dict[str, Any]]:
+    with path.open("r", encoding="utf-8-sig", newline="") as handle:
+        return parse_csv_text(handle.read(), year, kind)
+
+
+def add_warning(
+    warnings: dict[str, dict[str, Any]], code: str, source: str, detail: str
+) -> None:
+    entry = warnings.setdefault(code, {"count": 0, "examples": []})
+    entry["count"] += 1
+    if len(entry["examples"]) < 8:
+        entry["examples"].append({"source": source, "detail": detail})
+
+
+def audit_rows(
+    rows: list[dict[str, Any]], source: str, warnings: dict[str, dict[str, Any]]
+) -> None:
+    seen: set[str] = set()
+    for row in rows:
+        code = str(row.get("code") or "").strip()
+        if not code:
+            add_warning(warnings, "missing_constituency_code", source, str(row.get("name", "")))
+        elif code in seen:
+            add_warning(warnings, "duplicate_constituency_code", source, code)
+        seen.add(code)
+
+        votes = [candidate.get("votes") for candidate in row.get("candidates", [])]
+        valid_votes = row.get("validVotes")
+        if valid_votes is not None and votes and all(vote is not None for vote in votes):
+            total = sum(votes)
+            if total != valid_votes:
+                add_warning(
+                    warnings,
+                    "candidate_votes_do_not_sum_to_valid_votes",
+                    source,
+                    f"{code}: candidate sum {total}, source valid votes {valid_votes}",
+                )
+        majority = row.get("majority")
+        if majority is not None and len(votes) >= 2 and all(vote is not None for vote in votes):
+            ordered = sorted(votes, reverse=True)
+            calculated = ordered[0] - ordered[1]
+            if calculated != majority:
+                add_warning(
+                    warnings,
+                    "recorded_majority_differs_from_candidate_votes",
+                    source,
+                    f"{code}: calculated {calculated}, source majority {majority}",
+                )
+
+
+def build() -> dict[str, Any]:
+    warnings: dict[str, dict[str, Any]] = {}
+    federal_catalogue = read_json(ROOT / "data" / "federal" / "elections.json")
+    state_manifest = read_json(ROOT / "data" / "states" / "manifest.json")
+
+    summary: dict[str, Any] = {
+        "schemaVersion": 1,
+        "generatedBy": "scripts/build_data.py",
+        "federal": {"datasets": 0, "rows": 0, "candidateEntries": 0},
+        "states": {"datasets": 0, "rows": 0, "candidateEntries": 0, "byState": {}},
+        "warnings": warnings,
+        "scopeNote": (
+            "Build-time structural and arithmetic checks only. Source imports are not "
+            "independent verification against SPR gazetted returns."
+        ),
+    }
+
+    # Federal source files become one canonical JSON file per election.
+    for election in federal_catalogue:
+        year = int(election["year"])
+        source_path = ROOT / "data" / "federal" / election["dataFile"]
+        if not source_path.is_file():
+            raise FileNotFoundError(f"Missing federal source: {source_path.relative_to(ROOT)}")
+        rows = read_csv_rows(source_path, year, "federal")
+        if not rows:
+            raise ValueError(f"Federal dataset {year} contains no constituency rows")
+        label = f"federal/{year}"
+        audit_rows(rows, label, warnings)
+        output = BUILD / "federal" / f"{year}.json"
+        write_json(
+            output,
+            {
+                "schemaVersion": 1,
+                "level": "federal",
+                "year": year,
+                "source": election.get("source", ""),
+                "sourceFile": election["dataFile"],
+                "rows": rows,
+            },
+        )
+        summary["federal"]["datasets"] += 1
+        summary["federal"]["rows"] += len(rows)
+        summary["federal"]["candidateEntries"] += sum(len(row["candidates"]) for row in rows)
+
+    # All 13 states use the same build output, regardless of their source format.
+    for state in state_manifest:
+        state_name = state["name"]
+        state_slug = state["slug"]
+        for dataset in state.get("datasets", []):
+            year = int(dataset["year"])
+            source_path = ROOT / "data" / "states" / dataset["file"]
+            if not source_path.is_file():
+                raise FileNotFoundError(f"Missing state source: {source_path.relative_to(ROOT)}")
+
+            if dataset.get("format") == "json" or source_path.suffix.lower() == ".json":
+                document = read_json(source_path)
+                elections = document.get("elections", {})
+                source_rows = elections.get(str(year), [])
+                if not isinstance(source_rows, list):
+                    raise ValueError(f"{state_name} {year}: normalized JSON election rows are not an array")
+                rows = [
+                    row for row in source_rows
+                    if canonical_state(str(row.get("state", state_name))) == canonical_state(state_name)
+                ]
+                source_label = f"states/{state_slug}/{year} ({dataset['file']})"
+            else:
+                all_rows = read_csv_rows(source_path, year, "state")
+                rows = [
+                    row for row in all_rows
+                    if canonical_state(str(row.get("state", ""))) == canonical_state(state_name)
+                ]
+                source_label = f"states/{state_slug}/{year} ({dataset['file']})"
+
+            if not rows:
+                raise ValueError(f"{state_name} {year}: source produced no rows for the selected state")
+            audit_rows(rows, source_label, warnings)
+            output = BUILD / "states" / state_slug / f"{year}.json"
+            write_json(
+                output,
+                {
+                    "schemaVersion": 1,
+                    "level": "state",
+                    "state": state_name,
+                    "year": year,
+                    "source": dataset.get("source", document.get("source", "") if dataset.get("format") == "json" and "document" in locals() else ""),
+                    "sourceFile": dataset["file"],
+                    "rows": rows,
+                },
+            )
+            summary["states"]["datasets"] += 1
+            summary["states"]["rows"] += len(rows)
+            summary["states"]["candidateEntries"] += sum(len(row.get("candidates", [])) for row in rows)
+            state_summary = summary["states"]["byState"].setdefault(
+                state_name, {"datasets": 0, "rows": 0}
+            )
+            state_summary["datasets"] += 1
+            state_summary["rows"] += len(rows)
+
+    write_json(BUILD / "validation-report.json", summary)
+    return summary
+
+
+def main() -> int:
+    try:
+        summary = build()
+    except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
+        print(f"DATA BUILD FAILED: {error}", file=sys.stderr)
+        return 1
+
+    print(
+        "DATA BUILD PASSED — "
+        f"{summary['federal']['datasets']} federal datasets / {summary['federal']['rows']:,} rows; "
+        f"{summary['states']['datasets']} state datasets / {summary['states']['rows']:,} rows."
+    )
+    if summary["warnings"]:
+        print("Non-fatal source-data audit warnings:")
+        for code, detail in sorted(summary["warnings"].items()):
+            print(f"  {code}: {detail['count']}")
+            for example in detail["examples"][:3]:
+                print(f"    - {example['source']}: {example['detail']}")
+        print("See data/build/validation-report.json for the full warning summary.")
+    else:
+        print("No arithmetic or duplicate-code warnings were detected.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
