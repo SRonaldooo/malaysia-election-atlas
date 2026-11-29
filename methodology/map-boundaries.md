@@ -38,7 +38,7 @@ The boundary vintage schedule is stored in `data/boundaries/catalogue.json` so t
 
 1. Select the most recent published boundary vintage on or before the election year.
 2. Join results using normalized original constituency codes (for example, `N. 1` and `N.01` are treated as the same identifier).
-3. In Sabah and Sarawak, where result data uses older naming or seat codes, a unique original constituency-name match may be used when a code match is unavailable.
+3. The shared national explorer currently joins map features to results by normalized original constituency code only. It does not use fuzzy or name-based fallback; records without a direct code match remain visible in the results table while the corresponding polygon stays neutral.
 4. Colour only a polygon that has a direct match to an original result from that election. Unmatched polygons remain neutral.
 5. Do not add or prorate votes across predecessor constituencies to fabricate totals for later boundaries.
 6. Retain predecessor-seat analysis in the detail panel. It explains how a modern seat relates to older seats, but is not a substitute for an election-year map.
@@ -55,7 +55,7 @@ The listed vintages are digitised map layers, not proof that every feature can b
 
 - Leaflet 1.9.4 is loaded from unpkg.
 - Base-map tiles are served by OpenStreetMap's standard tile service and are attributed in the map.
-- Boundary GeoJSON is fetched from ElectionData.MY at runtime and cached in memory during a browsing session. If its data lake or CORS service is unavailable, map polygons may fail to load even though the local election tables continue to work.
+- Boundary GeoJSON is fetched from ElectionData.MY at runtime and cached in memory during a browsing session. If its data lake or CORS service is unavailable, map polygons may fail to load even though the local election tables continue to work. Election result rows are precompiled into a consistent JSON schema by scripts/build_data.py before deployment; this build pipeline does not yet audit the remote geometry joins.
 
 ## Academic citation
 
