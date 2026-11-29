@@ -7,7 +7,7 @@ The website has two top-level modes:
 - **Federal** — select a federal election and explore original parliamentary constituency results.
 - **State** — select any of the 13 states in one shared DUN results interface, with consistent selectors, maps, tables, candidate profiles and coalition/party seat views.
 
-Live site: https://sronaldooo.github.io/malaysia-election-atlas/
+Live site: **[Malaysia Election Atlas](https://sronaldooo.github.io/malaysia-election-atlas/)**
 
 ## First release status
 

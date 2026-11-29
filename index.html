@@ -1,13 +1,32 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09121d"><meta name="description" content="Explore Malaysia's federal and state election history through interactive maps and constituency-level results."><title>Malaysia Election Atlas</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="./app/styles.css?v=20261129-sarawak-1969-history"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script><script src="./app/app.js?v=20261129-sarawak-1969-history" defer></script></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09121d">
+  <meta name="description" content="Explore Malaysia's federal and state election history through interactive constituency maps, candidate-level results and documented historical boundary research.">
+  <title>Malaysia Election Atlas – Historical Federal &amp; State Results</title>
+  <link rel="canonical" href="https://sronaldooo.github.io/malaysia-election-atlas/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Malaysia Election Atlas">
+  <meta property="og:title" content="Malaysia Election Atlas">
+  <meta property="og:description" content="Explore Malaysia's federal and state election history through interactive maps, constituency-level results and historical boundary research.">
+  <meta property="og:url" content="https://sronaldooo.github.io/malaysia-election-atlas/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Malaysia Election Atlas">
+  <meta name="twitter:description" content="Interactive historical maps and constituency-level election results for Malaysia's Parliament and 13 state assemblies.">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="./app/styles.css?v=20261129-seo-metadata">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script src="./app/app.js?v=20261129-seo-metadata" defer></script>
+</head>
 <body>
 <header class="site-header">
   <a class="brand" href="./" aria-label="Malaysia Election Atlas home"><span class="brand-mark">MY</span><span><strong>Malaysia Election Atlas</strong><small>Electoral history, mapped</small></span></a>
   <nav class="mode-switch" aria-label="Choose election type"><button type="button" class="mode-button active" id="federalMode"><span class="mode-icon">P</span> Parliament</button><button type="button" class="mode-button" id="stateMode"><span class="mode-icon">D</span> State assemblies</button></nav>
 </header>
 <main class="page-shell">
-<section class="intro"><div class="intro-copy"><div class="eyebrow">Malaysia · Electoral history atlas</div><h1>Every election.<br><span>Every constituency.</span></h1><p>Explore who won, how close the contest was, and how Malaysia's electoral boundaries changed through time.</p></div><div class="intro-side"><div class="intro-side-mark">MY</div><div><strong>Since 1955</strong><span>Federal and state election records</span></div><div class="intro-side-divider"></div><div><strong>13 states</strong><span>Parliamentary and DUN contests</span></div></div></section>
+<section class="intro"><div class="intro-copy"><div class="eyebrow">Malaysia · Electoral history atlas</div><h1>Malaysia Election<br><span>Atlas</span></h1><p>Every election. Every constituency. Explore who won, how close the contest was, and how Malaysia's electoral boundaries changed through time.</p></div><div class="intro-side"><div class="intro-side-mark">MY</div><div><strong>Since 1955</strong><span>Federal and state election records</span></div><div class="intro-side-divider"></div><div><strong>13 states</strong><span>Parliamentary and DUN contests</span></div></div></section>
 <section id="federalPanel" class="view-panel">
 <div class="section-heading"><div><div class="eyebrow">Nationwide view</div><h2>Federal Parliament</h2><p>Choose a general election to explore parliamentary results across Malaysia. The map follows the delimitation that applied at the time.</p></div><div class="selector-stack"><label for="federalYear">Federal election</label><select id="federalYear" aria-label="Select federal election"></select></div></div>
 <div class="status-line" id="federalStatus" role="status">Loading federal election catalogue…</div><div class="stat-grid" id="federalStats"></div>
