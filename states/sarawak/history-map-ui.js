@@ -313,13 +313,217 @@
     });
   }
 
+
+  const historicalBoundaryCache = new Map();
+  let historicalBoundaryLayer = null;
+  let historicalBoundaryYear = null;
+  let historicalBoundaryToken = 0;
+
+  function boundaryVintage(year) {
+    const value = Number(year);
+    if (value >= 2016) return 2015;
+    if (value >= 2006) return 2005;
+    if (value >= 1996) return 1996;
+    if (value >= 1991) return 1987;
+    if (value >= 1987) return 1987;
+    if (value >= 1983) return 1977;
+    return 1977;
+  }
+
+  function normalizeHistoricCode(value) {
+    const raw = String(value || "").trim().toUpperCase().replace(/\s+/g, "");
+    const m = raw.match(/^N\.?0*(\d+)$/);
+    return m ? "N." + String(Number(m[1])) : raw;
+  }
+
+  function normalizeHistoricName(value) {
+    return String(value || "").trim().toUpperCase()
+      .replace(/[^A-Z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+  }
+
+  function recordsForHistoricalBoundary(year) {
+    const byCode = new Map();
+    const byName = new Map();
+    const seen = new Set();
+    for (const [currentCode, seat] of Object.entries(historyData?.seats || {})) {
+      for (const item of seat[String(year)] || []) {
+        const result = item.result || {};
+        const unique = result.uniqueCode || [
+          result.year, result.seatCode, result.seatName, result.winnerCandidate
+        ].join("|");
+        if (seen.has(unique)) continue;
+        seen.add(unique);
+        const record = { ...item, result, currentCode };
+        const code = normalizeHistoricCode(result.seatCode || "");
+        const name = normalizeHistoricName(item.sourceSeat || result.seatName || "");
+        if (code) {
+          if (!byCode.has(code)) byCode.set(code, []);
+          byCode.get(code).push(record);
+        }
+        if (name) {
+          if (!byName.has(name)) byName.set(name, []);
+          byName.get(name).push(record);
+        }
+      }
+    }
+    return { byCode, byName };
+  }
+
+  function historicalFeatureRecord(feature, records) {
+    const properties = feature?.properties || {};
+    const rawCode = properties.code_dun || properties.dun_code || properties.code || "";
+    const code = normalizeHistoricCode(rawCode);
+    const byCode = records.byCode.get(code) || [];
+    if (byCode.length === 1) return byCode[0];
+    if (byCode.length > 1) {
+      const name = normalizeHistoricName(properties.dun || properties.dun_name || properties.name || "");
+      const exact = byCode.filter(record =>
+        normalizeHistoricName(record.sourceSeat || record.result.seatName) === name
+      );
+      if (exact.length === 1) return exact[0];
+      return null;
+    }
+    const name = normalizeHistoricName(properties.dun || properties.dun_name || properties.name || "");
+    const byName = records.byName.get(name) || [];
+    return byName.length === 1 ? byName[0] : null;
+  }
+
+  function historicalBoundaryStyle(feature, records) {
+    const record = historicalFeatureRecord(feature, records);
+    const party = record?.result?.winningParty;
+    const key = record ? classFromWinner(party) : "MISSING";
+    return {
+      color: "#e6edf5",
+      weight: 1.15,
+      opacity: 0.98,
+      fillColor: (PALETTE[key] || PALETTE.MISSING).color,
+      fillOpacity: record ? 0.82 : 0.25
+    };
+  }
+
+  function historicalBoundaryTooltip(feature, records, vintage) {
+    const properties = feature?.properties || {};
+    const record = historicalFeatureRecord(feature, records);
+    const code = properties.code_dun || properties.dun_code || "";
+    const name = properties.dun || properties.dun_name || properties.name || code || "Unknown constituency";
+    const heading = "<b>" + esc(name) + "</b><br><span>Historical boundary · " + esc(vintage) + "</span>";
+    if (!record) return heading + "<br><span>No direct historical result-code match.</span>";
+    const result = record.result;
+    return heading +
+      "<br><b>" + esc(result.winnerCandidate || "Winner not recorded") + "</b>" +
+      "<br>" + esc(result.winningParty || "Party not recorded") +
+      "<br>Majority: " + esc(numberText(result.majority));
+  }
+
+  function numberText(value) {
+    if (value === null || value === undefined || value === "") return "—";
+    const n = Number(value);
+    return Number.isFinite(n) ? new Intl.NumberFormat("en-MY").format(n) : "—";
+  }
+
+  async function loadHistoricalBoundary(year, token) {
+    const vintage = boundaryVintage(year);
+    const url = "https://lake.electiondata.my/maps/delimitations/sarawak_" + vintage + "_dun.geojson";
+    if (!historicalBoundaryCache.has(url)) {
+      const promise = fetch(url, { mode: "cors", cache: "force-cache" }).then(response => {
+        if (!response.ok) throw new Error("Boundary source HTTP " + response.status);
+        return response.json();
+      }).catch(error => {
+        historicalBoundaryCache.delete(url);
+        throw error;
+      });
+      historicalBoundaryCache.set(url, promise);
+    }
+    const geo = await historicalBoundaryCache.get(url);
+    if (token !== historicalBoundaryToken) return;
+
+    const records = recordsForHistoricalBoundary(year);
+    if (historicalBoundaryLayer) {
+      map.removeLayer(historicalBoundaryLayer);
+      historicalBoundaryLayer = null;
+    }
+    if (state.layer && map.hasLayer(state.layer)) map.removeLayer(state.layer);
+
+    historicalBoundaryLayer = L.geoJSON(geo, {
+      style: feature => historicalBoundaryStyle(feature, records),
+      onEachFeature: (feature, layer) => {
+        layer.bindTooltip(
+          () => historicalBoundaryTooltip(feature, records, vintage),
+          { sticky: true, direction: "auto", opacity: 0.98 }
+        );
+        layer.on("mouseover", () => layer.setStyle({ weight: 2.5, color: "#ffffff", fillOpacity: 0.94 }));
+        layer.on("mouseout", () => layer.setStyle(historicalBoundaryStyle(feature, records)));
+        layer.on("click", event => {
+          const record = historicalFeatureRecord(feature, records);
+          if (!record) {
+            layer.bindPopup(historicalBoundaryTooltip(feature, records, vintage)).openPopup(event.latlng);
+            return;
+          }
+          const result = record.result || {};
+          const candidates = Array.isArray(result.candidates) ? result.candidates : [];
+          const candidateRows = candidates.map(candidate =>
+            "<div style='margin-top:4px'>" + esc(candidate.name || "Candidate") + " · " +
+            esc(candidate.party || candidate.coalition || "Party not recorded") + " · " +
+            numberText(candidate.votes) + "</div>"
+          ).join("");
+          const html = historicalBoundaryTooltip(feature, records, vintage) +
+            "<div style='margin-top:7px'>Electorate: " + numberText(result.electorate) +
+            "<br>Valid votes: " + numberText(result.validVotes) +
+            "<br>Turnout: " + (result.turnout == null ? "—" : Number(result.turnout).toFixed(2) + "%") +
+            "<div style='margin-top:7px'><b>Candidate results</b>" + candidateRows + "</div></div>";
+          layer.bindPopup(html).openPopup(event.latlng);
+        });
+      }
+    }).addTo(map);
+
+    const matched = geo.features.filter(feature => historicalFeatureRecord(feature, records)).length;
+    const total = geo.features.length;
+    historicalBoundaryYear = String(year);
+    const bounds = historicalBoundaryLayer.getBounds();
+    if (bounds.isValid()) map.fitBounds(bounds.pad(0.025));
+    const note = root?.querySelector("#historyMapNote");
+    if (note) note.textContent =
+      "Historical " + vintage + " DUN boundaries · " + matched + "/" + total +
+      " polygons linked by original constituency code/name. Unmatched shapes remain neutral; no votes are redistributed.";
+  }
+
+  async function switchBoundaryGeometry(year) {
+    const value = String(year);
+    const token = ++historicalBoundaryToken;
+    if (value === "2026" || value === "2021" || value === "2016") {
+      if (historicalBoundaryLayer) {
+        map.removeLayer(historicalBoundaryLayer);
+        historicalBoundaryLayer = null;
+      }
+      if (state.layer && !map.hasLayer(state.layer)) state.layer.addTo(map);
+      historicalBoundaryYear = null;
+      if (state.layer && String(value) !== "2026") state.layer.setStyle(styleFor);
+      if (state.layer?.getBounds?.().isValid()) map.fitBounds(state.layer.getBounds().pad(0.025));
+      const note = root?.querySelector("#historyMapNote");
+      if (note) note.textContent = value === "2026"
+        ? "2026 is a nomination snapshot on the current 2015 boundary layout; it is not an election result."
+        : "Showing the 2015 DUN delimitation, which matches the 2016/2021 seat layout. Earlier elections use their own archived boundary layers.";
+      return;
+    }
+    try {
+      await loadHistoricalBoundary(value, token);
+    } catch (error) {
+      if (token !== historicalBoundaryToken) return;
+      const note = root?.querySelector("#historyMapNote");
+      if (note) note.textContent =
+        "Could not load the " + boundaryVintage(value) + " historical boundaries (" + error.message +
+        "). The historical results and predecessor-seat detail remain available; the current map is not being presented as an old boundary.";
+    }
+  }
+
   function chooseYear(year) {
     state.mapYear = String(year);
     window.__sarawakMapYear = state.mapYear;
-    if (state.layer) state.layer.setStyle(styleFor);
+    if (state.layer && ["2026","2021","2016"].includes(state.mapYear)) state.layer.setStyle(styleFor);
     syncFilters();
     renderControl();
     openSelectedHistoryYear();
+    switchBoundaryGeometry(state.mapYear);
   }
 
   function installControl() {
