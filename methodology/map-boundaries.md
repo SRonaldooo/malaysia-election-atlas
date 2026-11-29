@@ -43,7 +43,7 @@ The boundary vintage schedule is stored in `data/boundaries/catalogue.json` so t
 5. For the Peninsular state elections in 1959, 1964 and 1969, source DUN codes are in legacy `NO.` / `S.` formats rather than the boundary layer's `N.xx` format. For these years only, the app permits an exact, unique DUN-seat-name match within the same state. The match is accepted only when the boundary seat name is unique in that state's layer and the result name is unique in that state's selected results. No seat-number or fuzzy-name inference is used.
 6. Colour only a polygon that has a direct code match or one of the documented exact-name matches above. Unmatched polygons remain neutral.
 7. Do not add or prorate votes across predecessor constituencies to fabricate totals for later boundaries.
-7. Retain predecessor-seat analysis in the detail panel. It explains how a modern seat relates to older seats, but is not a substitute for an election-year map.
+8. Retain predecessor-seat analysis in the detail panel. It explains how a modern seat relates to older seats, but is not a substitute for an election-year map.
 
 ### Audited legacy DUN-name joins
 
