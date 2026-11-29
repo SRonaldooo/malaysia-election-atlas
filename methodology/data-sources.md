@@ -35,7 +35,9 @@ The state year selector is based on the source-file coverage for the selected st
 
 `data/states/history/sabah.json` contains 15 DUN election years from 1967 to 2025, normalized from the migrated source records in `states/sabah/data/`. Each row preserves the original seat code/name, parent parliamentary seat, winning label, candidate list, votes, turnout and source candidate party/coalition fields. The Sabah crosswalks and detailed predecessor research remain in `states/sabah/`.
 
-`data/states/history/sarawak.json` contains 10 DUN election years from 1979 to 2021, flattened from `states/sarawak/history.json`. Records are deduplicated per election by original unique constituency code, so the same predecessor result appearing in multiple later-seat histories is counted only once. Older constituencies remain separate source-seat rows; their predecessor links are retained as metadata. The separate Sarawak atlas still contains the 2026 nomination snapshot and expanded predecessor research.
+`data/states/source/1969.csv` contains 48 Sarawak DUN source rows for the first direct state election, with unique source seat codes, names and recorded winners. Polling began in 1969 and was suspended during the emergency, with the remaining contests completed in 1970; the shared selector labels it 1969–1970 and uses the 1968 Sarawak boundary vintage. Two constituency names do not match the digitised boundary layer exactly and therefore remain uncoloured.
+
+`data/states/history/sarawak.json` contains the later 10 DUN election years from 1979 to 2021, flattened from `states/sarawak/history.json`. Records are deduplicated per election by original unique constituency code, so the same predecessor result appearing in multiple later-seat histories is counted only once. Older constituencies remain separate source-seat rows; their predecessor links are retained as metadata. The separate Sarawak atlas still contains the 2026 nomination snapshot and expanded predecessor research.
 
 ## Coalition and individual-party interpretation
 
