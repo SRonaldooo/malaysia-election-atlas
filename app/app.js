@@ -50,7 +50,7 @@
     const turnoutIx=findHeader(headers,["TURNOUT (%)","TURNOUT"]),electorateIx=findHeader(headers,["TOTAL ELECTORATE"]);
     const validIx=findHeader(headers,["TOTAL VALID VOTES"]),uncontestedIx=findHeader(headers,["UNCONTESTED VICTORY"]);
     const candidateFields=headers.map((h,i)=>({h,i})).filter(x=>!/^(?:WINNING )?CANDIDATE(?: NAME)?$/i.test(x.h)&&/ CANDIDATE(?: NAME)?$/i.test(x.h));
-    const normHeader=s=>String(s||"").trim().toUpperCase().replace(/\\s+/g," ").replace(/\\.$/,"");
+    const normHeader=s=>String(s||"").trim().toUpperCase().replace(/\s+/g," ").replace(/\.$/,"");
     const rows=[];
     for(let r=1;r<matrix.length;r++){
       const raw=matrix[r];if(!raw||!raw.some(v=>String(v).trim()!==""))continue;
@@ -58,7 +58,7 @@
       const winner=cell(winnerIx),candidates=[];
       for(const f of candidateFields){
         const candidateName=cell(f.i);if(!candidateName)continue;
-        const party=f.h.replace(/ CANDIDATE(?: NAME)?$/i,"").replace(/\\.$/,"").trim();
+        const party=f.h.replace(/ CANDIDATE(?: NAME)?$/i,"").replace(/\.$/,"").trim();
         const p=normHeader(party);
         const voteIx=headers.findIndex(h=>{const n=normHeader(h);return n===p+" VOTE"||n===p+" CANDIDATE VOTE";});
         candidates.push({name:candidateName,party:party,votes:num(voteIx>=0?cell(voteIx):null)});
@@ -345,7 +345,7 @@
     }catch(error){$("federalStatus").textContent="Could not load this election: "+error.message;$("federalStatus").classList.add("error");$("federalRows").innerHTML='<tr><td colspan="6" class="empty-cell">The source file could not be loaded.</td></tr>';}
   }
   function canonicalState(value){
-    const s=String(value||"").trim().toUpperCase().replace(/\\s+/g," ");
+    const s=String(value||"").trim().toUpperCase().replace(/\s+/g," ");
     const aliases={"JOHORE":"JOHOR","PENANG":"PULAU PINANG","PENANG (SETTLEMENT OF)":"PULAU PINANG","PULAU PINANG (SETTLEMENT OF)":"PULAU PINANG","TRENGGANU":"TERENGGANU","NEGRI SEMBILAN":"NEGERI SEMBILAN","MALACCA":"MELAKA","MALACCA (SETTLEMENT OF MALACCA)":"MELAKA"};
     return aliases[s]||s;
   }
