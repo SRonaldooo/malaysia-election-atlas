@@ -15,8 +15,8 @@ Live site: https://sronaldooo.github.io/malaysia-election-atlas/
 |---|---|
 | Federal election selector | 1955 and 1959–2022 (16 imported election datasets) |
 | Federal results explorer | Available: searchable source-seat table, party seat tally, candidate detail |
-| Federal parliamentary map | Implemented: combines Peninsular, Sabah and Sarawak boundary layers; colours 2018/2022 results when codes match |
-| 11 Peninsular DUN maps | Implemented: 2018 DUN boundary layer filtered by state; colours 2018+ results where codes match |
+| Federal parliamentary map | Historical Peninsular, Sabah and Sarawak layers selected by election year; direct code matches coloured |
+| 11 Peninsular DUN maps | Historical DUN layer selected by election year and state; direct code matches coloured |
 | Federal and state by-elections | Not yet imported into the shared explorer |
 | 11 Peninsular states | Source-based DUN results explorer, state-specific year selector and interactive map |
 | Sabah | Migrated interactive atlas: 15 DUN election years, 1967–2025, candidate-level results, five redelineation crosswalks and year-specific DUN boundaries |
