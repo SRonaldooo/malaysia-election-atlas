@@ -44,53 +44,6 @@
     const key=groupParty(value).toUpperCase();if(known[key])return known[key];
     let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))%360;return "hsl("+h+" 32% 55%)";
   }
-  function parseCSV(text){
-    const rows=[];let row=[];let field="";let quoted=false;
-    if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
-    for(let i=0;i<text.length;i++){const ch=text[i];
-      if(quoted){if(ch==='"'&&text[i+1]==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;}
-      else if(ch==='"'&&field==="")quoted=true;
-      else if(ch===","){row.push(field);field="";}
-      else if(ch==="\n"){row.push(field);rows.push(row);row=[];field="";}
-      else if(ch!=="\r")field+=ch;
-    }
-    if(field.length||row.length){row.push(field);rows.push(row);}
-    return rows.filter(r=>r.some(v=>String(v).trim()!==""));
-  }
-  function findHeader(headers,choices){for(const choice of choices){const ix=headers.findIndex(h=>h.trim().toUpperCase()===choice.toUpperCase());if(ix>=0)return ix;}return -1;}
-  function normalizeFederalCSV(text,year,kind){
-    const matrix=parseCSV(text);if(matrix.length<2)throw new Error("The source file contains no constituency rows.");
-    const headers=matrix[0].map(h=>String(h).trim());
-    const isState=kind==="state";
-    const codeIx=findHeader(headers,isState?["STATE CONSTITUENCY CODE","DUN CONSTITUENCY CODE","UNIQUE CODE"]:["PARLIAMENTARY CONSTITUENCY CODE","FEDERAL LEGISLATIVE CONSTITUENCY CODE","UNIQUE CODE"]);
-    const nameIx=findHeader(headers,isState?["STATE CONSTITUENCY NAME","DUN CONSTITUENCY NAME","STATE CONSTITUENCY"]:["PARLIAMENTARY CONSTITUENCY NAME","FEDERAL LEGISLATIVE COUNCIL CONSTITUENCY NAME"]);
-    const parentCodeIx=findHeader(headers,["PARLIAMENTARY CONSTITUENCY CODE","PARLIAMENTARY CODE"]);
-    const parentNameIx=findHeader(headers,["PARLIAMENTARY CONSTITUENCY NAME","PARLIAMENTARY NAME","PARLIAMENTARY SEAT"]);
-    const stateIx=findHeader(headers,["STATE"]),winnerIx=findHeader(headers,["WINNING PARTY"]),majorityIx=findHeader(headers,["WINNING MAJORITY"]);
-    const turnoutIx=findHeader(headers,["TURNOUT (%)","TURNOUT"]),electorateIx=findHeader(headers,["TOTAL ELECTORATE"]);
-    const validIx=findHeader(headers,["TOTAL VALID VOTES"]),uncontestedIx=findHeader(headers,["UNCONTESTED VICTORY"]);
-    const candidateFields=headers.map((h,i)=>({h,i})).filter(x=>!/^(?:WINNING )?CANDIDATE(?: NAME)?$/i.test(x.h)&&/ CANDIDATE(?: NAME)?$/i.test(x.h));
-    const normHeader=s=>String(s||"").trim().toUpperCase().replace(/\s+/g," ").replace(/\.$/,"");
-    const rows=[];
-    for(let r=1;r<matrix.length;r++){
-      const raw=matrix[r];if(!raw||!raw.some(v=>String(v).trim()!==""))continue;
-      const cell=ix=>ix>=0?String(raw[ix]==null?"":raw[ix]).trim():"";
-      const winner=cell(winnerIx),candidates=[];
-      for(const f of candidateFields){
-        const candidateName=cell(f.i);if(!candidateName)continue;
-        const party=f.h.replace(/ CANDIDATE(?: NAME)?$/i,"").replace(/\.$/,"").trim();
-        const p=normHeader(party);
-        const voteIx=headers.findIndex(h=>{const n=normHeader(h);return n===p+" VOTE"||n===p+" CANDIDATE VOTE";});
-        candidates.push({name:candidateName,party:party,votes:num(voteIx>=0?cell(voteIx):null)});
-      }
-      const winningGroup=groupParty(winner).toUpperCase();
-      let winnerCandidate=candidates.find(c=>c.party.toUpperCase()===winningGroup);
-      if(!winnerCandidate&&candidates.length){const withVotes=candidates.filter(c=>c.votes!=null).sort((a,b)=>b.votes-a.votes);winnerCandidate=withVotes[0]||candidates[0];}
-      const code=cell(codeIx)||"Seat "+r,name=cell(nameIx)||code;
-      rows.push({id:code,code:code,name:name,state:cell(stateIx),parentCode:cell(parentCodeIx),parentName:cell(parentNameIx),winner:winner,group:groupParty(winner),winnerCandidate:winnerCandidate?winnerCandidate.name:"",winnerParty:winningPartyName(winner,winnerCandidate),majority:num(cell(majorityIx)),turnout:num(cell(turnoutIx)),electorate:num(cell(electorateIx)),validVotes:num(cell(validIx)),uncontested:/^(Y|YES|TRUE|1)$/i.test(cell(uncontestedIx)),candidates:candidates,year:year});
-    }
-    return rows;
-  }
   function normalizeMapCode(value){
     const raw=String(value||"").trim().toUpperCase().replace(/\s+/g,"");
     const p=raw.match(/^P\.?0*(\d+)$/);
@@ -469,10 +422,11 @@
     const election=state.federal.find(e=>String(e.year)===String(year));if(!election)return;state.year=Number(year);state.selectedCode=null;
     $("federalStatus").classList.remove("error");$("federalStatus").textContent="Loading "+election.label+" source data…";$("federalRows").innerHTML='<tr><td colspan="6" class="empty-cell">Loading source file…</td></tr>';
     try{
-      const response=await fetch("./data/federal/source/"+year+".csv");if(!response.ok)throw new Error("Source CSV request returned HTTP "+response.status+".");
-      const csv=await response.text();if(token!==state.federalLoadToken)return;
-      state.rows=normalizeFederalCSV(csv,Number(year));renderStats(state.rows,election);renderPartyChart(state.rows);renderRows();renderDetail();await renderFederalMap(token);
-      $("federalStatus").textContent="Loaded "+state.rows.length+" constituency records · source import, validation in progress.";
+      const response=await fetch("./data/build/federal/"+year+".json");if(!response.ok)throw new Error("Built dataset request returned HTTP "+response.status+".");
+      const document=await response.json();if(token!==state.federalLoadToken)return;
+      state.rows=Array.isArray(document.rows)?document.rows:[];
+      renderStats(state.rows,election);renderPartyChart(state.rows);renderRows();renderDetail();await renderFederalMap(token);
+      $("federalStatus").textContent="Loaded "+state.rows.length+" precompiled constituency records · source imports are not independently audited SPR returns.";
     }catch(error){if(token!==state.federalLoadToken)return;$("federalStatus").textContent="Could not load this election: "+error.message;$("federalStatus").classList.add("error");$("federalRows").innerHTML='<tr><td colspan="6" class="empty-cell">The source file could not be loaded.</td></tr>';}
   }
   function canonicalState(value){
@@ -516,20 +470,12 @@
     $("stateStatus").classList.remove("error");$("stateStatus").textContent="Loading "+dataset.label+" source data…";
     $("stateRows").innerHTML='<tr><td colspan="6" class="empty-cell">Loading source file…</td></tr>';
     try{
-      const response=await fetch("./data/states/"+dataset.file);if(!response.ok)throw new Error("State source request returned HTTP "+response.status+".");
-      let parsed;
-      if(dataset.format==="json"){
-        const document=await response.json();if(token!==state.stateLoadToken)return;
-        parsed=Array.isArray(document.elections&&document.elections[String(dataset.year)])?document.elections[String(dataset.year)]:[];
-      }else{
-        const csv=await response.text();if(token!==state.stateLoadToken)return;
-        parsed=normalizeFederalCSV(csv,dataset.year,"state");
-      }
+      const response=await fetch("./data/build/states/"+cfg.slug+"/"+dataset.year+".json");if(!response.ok)throw new Error("Built state dataset request returned HTTP "+response.status+".");
+      const document=await response.json();if(token!==state.stateLoadToken)return;
+      state.stateRows=Array.isArray(document.rows)?document.rows:[];
 
-      const wanted=canonicalState(cfg.name);
-      state.stateRows=parsed.filter(r=>canonicalState(r.state)===wanted);
       renderStateStats(state.stateRows,dataset);renderStatePartyChart(state.stateRows);renderStateRows();renderStateDetail();renderStateMap(cfg,dataset,token);
-      $("stateStatus").textContent="Loaded "+state.stateRows.length+" original DUN-seat records for "+cfg.name+" · "+dataset.label+". Candidate parties are counted separately from coalition labels.";
+      $("stateStatus").textContent="Loaded "+state.stateRows.length+" precompiled original DUN-seat records for "+cfg.name+" · "+dataset.label+". Candidate parties are counted separately from coalition labels.";
     }catch(error){
       if(token!==state.stateLoadToken)return;
       $("stateStatus").textContent="Could not load this state election: "+error.message;$("stateStatus").classList.add("error");
