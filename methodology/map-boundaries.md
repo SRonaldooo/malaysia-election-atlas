@@ -1,44 +1,61 @@
 # Boundary maps and historical compatibility
 
-## Interactive map layers used by the first map release
+## Historical boundary sources
 
-The application uses GeoJSON boundary layers published by [ElectionData.MY](https://electiondata.my/data-catalogue/). The boundary datasets are listed as **CC0** and include constituency identifiers used to join the result tables.
+The atlas now selects the digitised constituency boundary vintage that was in force at or before the selected election year. It uses the GeoJSON layers published in the [ElectionData.MY data catalogue](https://electiondata.my/data-catalogue/). The boundary maps are identified as **CC0 / public domain** and expose constituency identifiers such as `code_parlimen` and `code_dun`.
 
-### Federal parliamentary map
+The endpoint convention is:
 
-The national map combines three regional layers:
+```text
+https://lake.electiondata.my/maps/delimitations/{region}_{year}_{type}.geojson
+```
 
-- [Peninsular Malaysia, 2018 Parliament](https://electiondata.my/data-catalogue/peninsular-2018-parlimen/) — 166 features; GeoJSON endpoint: `https://lake.electiondata.my/maps/delimitations/peninsular_2018_parlimen.geojson`.
-- [Sabah, 2019 Parliament](https://electiondata.my/data-catalogue/sabah-2019-parlimen/) — GeoJSON endpoint: `https://lake.electiondata.my/maps/delimitations/sabah_2019_parlimen.geojson`.
-- [Sarawak, 2015 Parliament](https://electiondata.my/data-catalogue/sarawak-2015-parlimen/) — GeoJSON endpoint: `https://lake.electiondata.my/maps/delimitations/sarawak_2015_parlimen.geojson`.
+where `type` is `parlimen` or `dun`.
 
-Together, these three layers represent the contemporary 222 parliamentary constituencies used for the first Federal map view.
+### Parliamentary boundaries
 
-### State DUN maps
+| Region | Digitised vintages |
+|---|---|
+| Peninsular Malaysia | 1954, 1958, 1974, 1984, 1994, 2003, 2018 |
+| Sabah | 1966, 1974, 1984, 1994, 2003, 2019 |
+| Sarawak | 1968, 1977, 1987, 1996, 2005, 2015 |
 
-The shared state explorer for the 11 Peninsular states uses the [2018 Peninsular Malaysia DUN boundary layer](https://electiondata.my/data-catalogue/peninsular-2018-dun/), comprising 445 features:
+The Federal map combines the relevant regional layers for the selected general-election year. For example, GE14 (2018) uses Peninsular 2018, Sabah 2003 and Sarawak 2015; GE15 (2022) uses Peninsular 2018, Sabah 2019 and Sarawak 2015.
 
-`https://lake.electiondata.my/maps/delimitations/peninsular_2018_dun.geojson`
+### State DUN boundaries
 
-The map filters this layer by the GeoJSON `state` property and joins `code_dun` to the source DUN constituency code. Sabah and Sarawak open their migrated state-specific map interfaces and retain their own boundary layers and predecessor-seat logic.
+| Region | Digitised vintages |
+|---|---|
+| Peninsular Malaysia | 1958, 1974, 1984, 1994, 2003, 2018 |
+| Sabah | 1966, 1974, 1984, 1994, 2003, 2019 |
+| Sarawak | 1968, 1977, 1987, 1996, 2005, 2015 |
 
-## Result colouring and historical boundaries
+The shared explorer for the 11 Peninsular states loads the Peninsular DUN vintage that matches the selected election period. The standalone Sabah and Sarawak explorers now also switch their map geometry to the corresponding historical DUN layer.
 
-A map may be interactive without implying that every historical result can be projected onto a present-day constituency.
+The boundary vintage schedule is stored in `data/boundaries/catalogue.json` so that the application does not hard-code a single modern map.
 
-- For federal 2018 and 2022, the shared federal map colours polygons by the matching source constituency code.
-- For federal years before 2018, the map remains a neutral contemporary geography reference. The result table continues to show original constituency rows.
-- For the 11 Peninsular state explorers, the 2018, 2022, 2023 and 2026 source results can be coloured where their codes match the 2018 DUN layer.
-- For earlier state-election years, polygons remain neutral. Original result rows and candidate data remain available in the table and profile.
-- Sabah and Sarawak preserve their separate historical predecessor crosswalks. The map does not add predecessor votes together or represent them as new-boundary vote totals.
+## Join and historical-result rules
 
-This is a deliberate first-stage limitation. Further historical boundary layers should be added by delimitation period, with each period's result codes and map features tested before party colouring is enabled.
+1. Select the most recent published boundary vintage on or before the election year.
+2. Join results using normalized original constituency codes (for example, `N. 1` and `N.01` are treated as the same identifier).
+3. In Sabah and Sarawak, where result data uses older naming or seat codes, a unique original constituency-name match may be used when a code match is unavailable.
+4. Colour only a polygon that has a direct match to an original result from that election. Unmatched polygons remain neutral.
+5. Do not add or prorate votes across predecessor constituencies to fabricate totals for later boundaries.
+6. Retain predecessor-seat analysis in the detail panel. It explains how a modern seat relates to older seats, but is not a substitute for an election-year map.
+
+### Earliest DUN proxy
+
+The catalogue's earliest Peninsular DUN layer is 1958, while selected state contests in the source data date to 1954/1955. For those earlier contests, the atlas shows the 1958 layer as a **neutral approximate geography reference only**. It does not colour those polygons using 1954/1955 winners or imply that the 1958 delimitation was already in force.
+
+### Coverage limitations
+
+The listed vintages are digitised map layers, not proof that every feature can be joined to every results file. Historical codes, names and delimitation schedules vary. The map note reports how many polygons are directly joined; unmatched features are left neutral, and the original results remain available in the table.
 
 ## Runtime dependencies
 
 - Leaflet 1.9.4 is loaded from unpkg.
 - Base-map tiles are served by OpenStreetMap's standard tile service and are attributed in the map.
-- ElectionData.MY GeoJSON layers are fetched at runtime. A temporary outage or CORS change at the data lake can prevent polygons from appearing, even while local election tables continue to work.
+- Boundary GeoJSON is fetched from ElectionData.MY at runtime and cached in memory during a browsing session. If its data lake or CORS service is unavailable, map polygons may fail to load even though the local election tables continue to work.
 
 ## Academic citation
 
