@@ -38,7 +38,7 @@
     const stateIx=findHeader(headers,["STATE"]),winnerIx=findHeader(headers,["WINNING PARTY"]),majorityIx=findHeader(headers,["WINNING MAJORITY"]);
     const turnoutIx=findHeader(headers,["TURNOUT (%)","TURNOUT"]),electorateIx=findHeader(headers,["TOTAL ELECTORATE"]);
     const validIx=findHeader(headers,["TOTAL VALID VOTES"]),uncontestedIx=findHeader(headers,["UNCONTESTED VICTORY"]);
-    const candidateFields=headers.map((h,i)=>({h,i})).filter(x=>/ CANDIDATE(?: NAME)?$/i.test(x.h));
+    const candidateFields=headers.map((h,i)=>({h,i})).filter(x=>!/^(?:WINNING )?CANDIDATE(?: NAME)?$/i.test(x.h)&&/ CANDIDATE(?: NAME)?$/i.test(x.h));
     const normHeader=s=>String(s||"").trim().toUpperCase().replace(/\\s+/g," ").replace(/\\.$/,"");
     const rows=[];
     for(let r=1;r<matrix.length;r++){
