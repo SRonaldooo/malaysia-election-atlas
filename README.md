@@ -76,7 +76,7 @@ The results explorer can show winning seats by coalition or by individual winnin
 
 An election result belongs to the boundaries in use at that election. If an old constituency was later split or merged, the old result must not be represented as if it were a result on modern boundaries.
 
-This project preserves original source-seat data and uses documented predecessor links where available. It does not add predecessor votes together, prorate them, or invent modern-boundary vote totals. Federal, Peninsular state, Sabah and Sarawak maps now choose from published historical boundary vintages. A polygon is party-coloured only where its original constituency code/name matches a result from that election; unmatched polygons remain neutral. The 1954/1955 state contests use the earliest available Peninsular DUN boundary (1958) as a neutral reference only. See [map boundary methodology](methodology/map-boundaries.md).
+This project preserves original source-seat data and uses documented predecessor links where available. It does not add predecessor votes together, prorate them, or invent modern-boundary vote totals. Federal, Peninsular state, Sabah and Sarawak maps now choose from published historical boundary vintages. A polygon in the shared explorer is party-coloured only where its original constituency code directly matches a result from that election; unmatched polygons remain neutral. The 1954/1955 state contests use the earliest available Peninsular DUN boundary (1958) as a neutral reference only. See [map boundary methodology](methodology/map-boundaries.md).
 
 ## Sources and attribution
 
