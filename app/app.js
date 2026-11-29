@@ -414,14 +414,14 @@
 
   function renderRows(){
     const query=$("federalSearch").value.trim().toLowerCase();
-    const filtered=state.rows.filter(r=>[r.code,r.name,r.state,r.winner,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
+    const filtered=state.rows.filter(r=>[r.code,r.name,r.state,r.winner,r.group,r.winnerParty,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
     const visible=filtered.slice(0,500);
-    $("federalRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.selectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span></td><td class="muted-cell">'+esc(r.state||"—")+'</td><td><span class="party-pill">'+esc(r.winner||"Not recorded")+'</span></td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="6" class="empty-cell">No constituencies match your search.</td></tr>';
+    $("federalRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.selectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span></td><td class="muted-cell">'+esc(r.state||"—")+'</td><td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="6" class="empty-cell">No constituencies match your search.</td></tr>';
     $("federalFootnote").textContent="Showing "+visible.length+" of "+filtered.length+" matching source-seat records. Historical results retain their original election-year constituency identifiers.";
     $("federalRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.selectedCode=tr.dataset.code;renderRows();renderDetail();focusFederalFeature(state.selectedCode);}));
   }
   function renderDetail(){
-    const row=state.rows.find(r=>r.code===state.selectedCode);if(!row){$("federalDetail").innerHTML='<p class="muted">Choose a constituency row to inspect its candidates.</p>';return;}
+    $("federalDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">Individual winning party: '+esc(row.winnerParty)+'</div>':"")+
     const candidates=row.candidates.slice().sort((a,b)=>(b.votes||-1)-(a.votes||-1));
     $("federalDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div><span class="party-pill">'+esc(row.winner||"Winning party not recorded")+'</span>'+
       '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+
@@ -456,15 +456,15 @@
 
   function renderStateRows(){
     const query=$("stateSearch").value.trim().toLowerCase();
-    const filtered=state.stateRows.filter(r=>[r.code,r.name,r.parentCode,r.parentName,r.state,r.winner,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
+    const filtered=state.stateRows.filter(r=>[r.code,r.name,r.parentCode,r.parentName,r.state,r.winner,r.group,r.winnerParty,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
     const visible=filtered.slice(0,500);
-    $("stateRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.stateSelectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span></td><td class="muted-cell">'+esc(r.parentCode?(r.parentCode+" "+r.parentName):"—")+'</td><td><span class="party-pill">'+esc(r.winner||"Not recorded")+'</span></td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="6" class="empty-cell">No DUN results are recorded for this state and election in the selected source file.</td></tr>';
+    $("stateRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.stateSelectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span></td><td class="muted-cell">'+esc(r.parentCode?(r.parentCode+" "+r.parentName):"—")+'</td><td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="6" class="empty-cell">No DUN results are recorded for this state and election in the selected source file.</td></tr>';
     $("stateFootnote").textContent="Showing "+visible.length+" of "+filtered.length+" matching original source-seat records. These are not reconstructed on present-day boundaries.";
     $("stateRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.stateSelectedCode=tr.dataset.code;renderStateRows();renderStateDetail();focusStateFeature(state.stateSelectedCode);}));
   }
   function renderStateDetail(){
     const row=state.stateRows.find(r=>r.code===state.stateSelectedCode);
-    if(!row){$("stateDetail").innerHTML='<p class="muted">Choose a DUN row to inspect its candidates.</p>';return;}
+    $("stateDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">Individual winning party: '+esc(row.winnerParty)+'</div>':"")+
     const candidates=row.candidates.slice().sort((a,b)=>(b.votes||-1)-(a.votes||-1));
     $("stateDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div><span class="party-pill">'+esc(row.winner||"Winning party not recorded")+'</span>'+
       '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+
@@ -479,13 +479,22 @@
     $("stateStatus").classList.remove("error");$("stateStatus").textContent="Loading "+dataset.label+" source data…";
     $("stateRows").innerHTML='<tr><td colspan="6" class="empty-cell">Loading source file…</td></tr>';
     try{
-      const response=await fetch("./data/states/"+dataset.file);if(!response.ok)throw new Error("State source CSV request returned HTTP "+response.status+".");
+      const response=await fetch("./data/states/"+dataset.file);if(!response.ok)throw new Error("State source request returned HTTP "+response.status+".");
+      let parsed;
+      if(dataset.format==="json"){
+        const document=await response.json();if(token!==state.stateLoadToken)return;
+        parsed=Array.isArray(document.elections&&document.elections[String(dataset.year)])?document.elections[String(dataset.year)]:[];
+      }else{
+        const csv=await response.text();if(token!==state.stateLoadToken)return;
+        parsed=normalizeFederalCSV(csv,dataset.year,"state");
+        parsed=normalizeFederalCSV(csv,dataset.year,"state");
+      }
       const csv=await response.text();if(token!==state.stateLoadToken)return;
-      const parsed=normalizeFederalCSV(csv,dataset.year,"state");
+
       const wanted=canonicalState(cfg.name);
       state.stateRows=parsed.filter(r=>canonicalState(r.state)===wanted);
       renderStateStats(state.stateRows,dataset);renderStatePartyChart(state.stateRows);renderStateRows();renderStateDetail();renderStateMap(cfg,dataset,token);
-      $("stateStatus").textContent="Loaded "+state.stateRows.length+" DUN constituency records for "+cfg.name+" · "+dataset.label+". Source import; historical boundary and party harmonisation remain in progress.";
+      $("stateStatus").textContent="Loaded "+state.stateRows.length+" original DUN-seat records for "+cfg.name+" · "+dataset.label+". Candidate parties are counted separately from coalition labels.";
     }catch(error){
       if(token!==state.stateLoadToken)return;
       $("stateStatus").textContent="Could not load this state election: "+error.message;$("stateStatus").classList.add("error");
@@ -495,14 +504,11 @@
   function renderState(){
     state.stateLoadToken++;
     const selected=$("stateSelect").value,cfg=state.stateManifest.find(s=>s.name===selected);if(!cfg)return;
-    $("stateSummary").innerHTML='<div class="state-summary-card"><div class="state-symbol">MY</div><div><strong>'+esc(cfg.name)+' · Dewan Undangan Negeri</strong><span>'+esc(cfg.summary||"Explore state election data and original constituency results.")+'</span></div></div>';
-    const pending=$("statePending"),wrap=$("stateAtlasWrap"),frame=$("stateAtlas"),results=$("stateResultsWrap"),yearWrap=$("stateYearWrap");
-    pending.classList.add("hidden");wrap.classList.add("hidden");results.classList.add("hidden");frame.removeAttribute("src");
-    if(cfg.status==="atlas"){
-      yearWrap.classList.add("hidden");wrap.classList.remove("hidden");
-      $("embeddedTitle").textContent=cfg.name+" Election Atlas";$("embeddedMeta").textContent=cfg.yearsLabel||"";
-      const src="./states/"+cfg.slug+"/index.html?v=20261129-historical-boundaries3";if(frame.getAttribute("src")!==src)frame.setAttribute("src",src);$("openStandalone").href=src;frame.title=cfg.name+" Election Atlas";
-    }else if(cfg.status==="results"&&Array.isArray(cfg.datasets)&&cfg.datasets.length){
+    const detailLink=cfg.detailAtlasUrl?'<a class="state-detail-link" href="'+esc(cfg.detailAtlasUrl)+'" target="_blank" rel="noopener">'+esc(cfg.detailAtlasLabel||"Open detailed historical research")+' ↗</a>':"";
+    $("stateSummary").innerHTML='<div class="state-summary-card"><div class="state-symbol">MY</div><div><strong>'+esc(cfg.name)+' · Dewan Undangan Negeri</strong><span>'+esc(cfg.summary||"Explore state election data and original constituency results.")+'</span>'+detailLink+'</div></div>';
+    const pending=$("statePending"),results=$("stateResultsWrap"),yearWrap=$("stateYearWrap");
+    pending.classList.add("hidden");results.classList.add("hidden");
+    if(cfg.status==="results"&&Array.isArray(cfg.datasets)&&cfg.datasets.length){
       yearWrap.classList.remove("hidden");results.classList.remove("hidden");
       $("stateYear").innerHTML=cfg.datasets.map(d=>'<option value="'+esc(d.key)+'">'+esc(d.label)+'</option>').join("");
       const preferred=cfg.datasets.find(d=>d.year===2026)||cfg.datasets.find(d=>d.year===2023)||cfg.datasets[cfg.datasets.length-1];
@@ -518,6 +524,18 @@
       if(!responses[0].ok||!responses[1].ok||!responses[2].ok)throw new Error("Could not load the project data manifests.");
       state.federal=await responses[0].json();state.stateManifest=await responses[1].json();state.boundaries=await responses[2].json();populateSelects();
       $("federalMode").addEventListener("click",()=>setMode("federal"));$("stateMode").addEventListener("click",()=>setMode("state"));
+      document.querySelectorAll(".tally-button").forEach(button=>button.addEventListener("click",()=>{
+        const scope=button.dataset.scope,mode=button.dataset.tally;
+        if(scope==="federal"){
+          state.federalTallyMode=mode;
+          document.querySelectorAll('.tally-button[data-scope="federal"]').forEach(b=>b.classList.toggle("active",b===button));
+          renderPartyChart(state.rows,mode);updateFederalMap();
+        }else if(scope==="state"){
+          state.stateTallyMode=mode;
+          document.querySelectorAll('.tally-button[data-scope="state"]').forEach(b=>b.classList.toggle("active",b===button));
+          renderStatePartyChart(state.stateRows,mode);updateStateMap();
+        }
+      }));
       $("federalYear").addEventListener("change",e=>loadFederal(e.target.value));$("federalSearch").addEventListener("input",renderRows);$("stateSelect").addEventListener("change",renderState);$("stateYear").addEventListener("change",e=>{const cfg=state.stateManifest.find(s=>s.name===$("stateSelect").value);if(cfg)loadStateResults(e.target.value,cfg);});$("stateSearch").addEventListener("input",renderStateRows);
       initMaps();await loadFederal(state.year);
     }catch(error){$("federalStatus").textContent="The atlas could not initialise: "+error.message;$("federalStatus").classList.add("error");}
