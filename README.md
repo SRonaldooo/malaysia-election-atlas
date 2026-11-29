@@ -19,8 +19,8 @@ Live site: https://sronaldooo.github.io/malaysia-election-atlas/
 | 11 Peninsular DUN maps | Implemented: 2018 DUN boundary layer filtered by state; colours 2018+ results where codes match |
 | Federal and state by-elections | Not yet imported into the shared explorer |
 | 11 Peninsular states | Source-based DUN results explorer, state-specific year selector and interactive map |
-| Sabah | Migrated interactive atlas: 15 DUN election years, 1967–2025, candidate-level results and five redelineation crosswalks |
-| Sarawak | Migrated interactive atlas: 10 DUN election years, 1979–2021, predecessor-seat links and the 2026 nomination snapshot |
+| Sabah | Migrated interactive atlas: 15 DUN election years, 1967–2025, candidate-level results, five redelineation crosswalks and year-specific DUN boundaries |
+| Sarawak | Migrated interactive atlas: 10 DUN election years, 1979–2021, predecessor-seat links, year-specific DUN boundaries and the 2026 nomination snapshot |
 
 The 1955 Federal dataset is the pre-independence Federal Legislative Council election. It is intentionally distinguished from later parliamentary general elections.
 
@@ -65,7 +65,7 @@ Not every state held a DUN election in every federal general-election year. The 
 
 An election result belongs to the boundaries in use at that election. If an old constituency was later split or merged, the old result must not be represented as if it were a result on modern boundaries.
 
-This project preserves original source-seat data and uses documented predecessor links where available. It does not add predecessor votes together, prorate them, or invent modern-boundary vote totals. Federal and Peninsular state maps currently use modern boundary reference layers for all years. Party colouring is enabled only where the selected results align with those boundary codes; older years stay neutral until period-specific boundary layers and crosswalks are implemented. See [map boundary methodology](methodology/map-boundaries.md).
+This project preserves original source-seat data and uses documented predecessor links where available. It does not add predecessor votes together, prorate them, or invent modern-boundary vote totals. Federal, Peninsular state, Sabah and Sarawak maps now choose from published historical boundary vintages. A polygon is party-coloured only where its original constituency code/name matches a result from that election; unmatched polygons remain neutral. The 1954/1955 state contests use the earliest available Peninsular DUN boundary (1958) as a neutral reference only. See [map boundary methodology](methodology/map-boundaries.md).
 
 ## Sources and attribution
 
