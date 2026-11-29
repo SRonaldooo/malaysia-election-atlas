@@ -5,7 +5,7 @@
 The website has two top-level modes:
 
 - **Federal** — select a federal election and explore original parliamentary constituency results.
-- **State** — select one of the 13 states, then browse that state's DUN election datasets or open its migrated interactive map.
+- **State** — select any of the 13 states in one shared DUN results interface, with consistent selectors, maps, tables, candidate profiles and coalition/party seat views.
 
 Live site: https://sronaldooo.github.io/malaysia-election-atlas/
 
@@ -14,17 +14,17 @@ Live site: https://sronaldooo.github.io/malaysia-election-atlas/
 | Area | Current status |
 |---|---|
 | Federal election selector | 1955 and 1959–2022 (16 imported election datasets) |
-| Federal results explorer | Available: searchable source-seat table, party seat tally, candidate detail |
+| Federal results explorer | Searchable source-seat table, candidate detail, and coalition or individual-party seat breakdown |
 | Federal parliamentary map | Historical Peninsular, Sabah and Sarawak layers selected by election year; direct code matches coloured |
-| 11 Peninsular DUN maps | Historical DUN layer selected by election year and state; direct code matches coloured |
+| 13 state DUN maps | Region-specific historical DUN layer selected by election year; direct original-code matches coloured |
 | Federal and state by-elections | Not yet imported into the shared explorer |
-| 11 Peninsular states | Source-based DUN results explorer, state-specific year selector and interactive map |
-| Sabah | Migrated interactive atlas: 15 DUN election years, 1967–2025, candidate-level results, five redelineation crosswalks and year-specific DUN boundaries |
-| Sarawak | Migrated interactive atlas: 10 DUN election years, 1979–2021, predecessor-seat links, year-specific DUN boundaries and the 2026 nomination snapshot |
+| All 13 states | Shared DUN results explorer, state/year selectors, interactive map, searchable table, candidate profiles, coalition and nested party seat tallies |
+| Sabah | Shared explorer: 15 DUN election years (1967–2025), candidate-level results and historical boundaries; supplementary predecessor/crosswalk atlas remains linked |
+| Sarawak | Shared explorer: 10 DUN election years (1979–2021), original-seat candidate results, predecessor links and historical boundaries; supplementary 2026 nomination/predecessor atlas remains linked |
 
 The 1955 Federal dataset is the pre-independence Federal Legislative Council election. It is intentionally distinguished from later parliamentary general elections.
 
-The 11 Peninsular state explorers currently include:
+The Peninsular state datasets in the shared explorer currently include:
 - Selected 1954 and 1955 state elections where the source has separate files.
 - Federal-cycle state election result datasets from 1959 through 1999, with documented year/state gaps.
 - 2013 and 2018 state results.
@@ -33,7 +33,7 @@ The 11 Peninsular state explorers currently include:
 - Separate 2026 results files for Johor, Melaka and Negeri Sembilan.
 - A separate 1978 Kelantan dataset.
 
-Not every state held a DUN election in every federal general-election year. The selector only offers years for which a source dataset has been imported for that state. Missing years are not filled with estimated results. The state explorers remain source imports, not independently audited official statistics. By-elections are not included in this first release, although they are part of the longer-term all-elections scope.
+The Sabah and Sarawak election returns are normalized into `data/states/history/sabah.json` and `data/states/history/sarawak.json` for the same shared interface. Sarawak's older results are kept as distinct original constituencies; the predecessor relationships are metadata, not a basis for adding or reallocating votes.\n\nNot every state held a DUN election in every federal general-election year. The selector only offers years for which a source dataset has been imported for that state. Missing years are not filled with estimated results. The state explorers remain source imports, not independently audited official statistics. By-elections are not included in this first release, although they are part of the longer-term all-elections scope.
 
 ## Repository layout
 
@@ -50,7 +50,8 @@ Not every state held a DUN election in every federal general-election year. The 
 │   │   └── source/              # Federal source CSVs, 1955–2022
 │   └── states/
 │       ├── manifest.json
-│       └── source/              # Shared historical DUN CSVs and special state files
+│       ├── history/             # Normalized Sabah and Sarawak historical results
+│       └── source/              # Shared Peninsular DUN CSVs and special state files
 ├── states/
 │   ├── sabah/                   # Historical data + standalone atlas
 │   └── sarawak/                 # Historical data + standalone atlas
@@ -61,7 +62,7 @@ Not every state held a DUN election in every federal general-election year. The 
     └── pages.yml
 ```
 
-## Important historical-boundary rule
+## Coalition and individual-party seat tallies\n\nThe results explorer can show winning seats by coalition or by individual winning party. Party view nests each party under its coalition/affiliation for that election, so a coalition's total can be inspected alongside the contribution of its component parties. The source winner label is used to distinguish entries such as `BN - UMNO` (coalition: BN; party: UMNO). Independent candidates are grouped as Independent. Where a source records only a coalition and does not identify the winning party, that seat is excluded from individual-party subtotals and the interface reports the unclassified count. Party identities are not assumed to be constant across different election eras.\n\n## Important historical-boundary rule
 
 An election result belongs to the boundaries in use at that election. If an old constituency was later split or merged, the old result must not be represented as if it were a result on modern boundaries.
 
@@ -74,7 +75,7 @@ This project preserves original source-seat data and uses documented predecessor
 - [Original Sabah Election Atlas](https://github.com/SRonaldooo/sabah-election-atlas).
 - [Original Sarawak Election 2026 Atlas](https://github.com/SRonaldooo/sarawak-election-2026).
 
-Each migrated state atlas retains its own source notes and technical dependencies. The shared Leaflet map layers, compatibility rules and external dependencies are documented in [methodology/map-boundaries.md](methodology/map-boundaries.md). See `states/sabah/README.md` and `states/sarawak/README.md`.
+The shared state screen now handles all 13 states consistently. The separate Sabah and Sarawak research atlases remain available as supplementary deep dives for predecessor-seat history, crosswalks and the Sarawak nomination snapshot. Shared Leaflet map layers and external dependencies are documented in [methodology/map-boundaries.md](methodology/map-boundaries.md). See `states/sabah/README.md` and `states/sarawak/README.md`.
 
 ## Deploy with GitHub Pages
 
