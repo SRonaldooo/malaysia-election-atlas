@@ -9,8 +9,8 @@ from __future__ import annotations
 import csv
 import json
 import re
+import shutil
 import sys
-from collections import Counter
 from pathlib import Path
 from typing import Any
 from io import StringIO
@@ -300,6 +300,10 @@ def build() -> dict[str, Any]:
     federal_catalogue = read_json(ROOT / "data" / "federal" / "elections.json")
     state_manifest = read_json(ROOT / "data" / "states" / "manifest.json")
 
+    # Remove stale files if a dataset has been retired from a manifest.
+    if BUILD.exists():
+        shutil.rmtree(BUILD)
+
     summary: dict[str, Any] = {
         "schemaVersion": 1,
         "generatedBy": "scripts/build_data.py",
@@ -359,6 +363,7 @@ def build() -> dict[str, Any]:
                     row for row in source_rows
                     if canonical_state(str(row.get("state", state_name))) == canonical_state(state_name)
                 ]
+                source_description = dataset.get("source") or document.get("source", "")
                 source_label = f"states/{state_slug}/{year} ({dataset['file']})"
             else:
                 all_rows = read_csv_rows(source_path, year, "state")
@@ -366,6 +371,7 @@ def build() -> dict[str, Any]:
                     row for row in all_rows
                     if canonical_state(str(row.get("state", ""))) == canonical_state(state_name)
                 ]
+                source_description = dataset.get("source", "")
                 source_label = f"states/{state_slug}/{year} ({dataset['file']})"
 
             if not rows:
@@ -379,7 +385,7 @@ def build() -> dict[str, Any]:
                     "level": "state",
                     "state": state_name,
                     "year": year,
-                    "source": dataset.get("source", document.get("source", "") if dataset.get("format") == "json" and "document" in locals() else ""),
+                    "source": source_description,
                     "sourceFile": dataset["file"],
                     "rows": rows,
                 },
