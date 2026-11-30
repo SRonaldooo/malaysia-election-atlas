@@ -52,7 +52,7 @@ jobs:
           cp -R app methodology states _site/
           cp data/federal/elections.json _site/data/federal/
           cp data/states/manifest.json _site/data/states/
-          cp data/boundaries/catalogue.json data/boundaries/assets-manifest.json data/boundaries/build-report.json _site/data/boundaries/
+          cp data/boundaries/catalogue.json data/boundaries/source-lock.json data/boundaries/assets-manifest.json data/boundaries/build-report.json _site/data/boundaries/
           cp -R data/boundaries/assets _site/data/boundaries/
           cp -R data/build _site/data/
 

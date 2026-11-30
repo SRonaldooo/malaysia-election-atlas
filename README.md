@@ -84,6 +84,15 @@ An election result belongs to the boundaries in use at that election. If an old 
 
 This project preserves original source-seat data and uses documented predecessor links where available. It does not add predecessor votes together, prorate them, or invent modern-boundary vote totals. Federal, Peninsular state, Sabah and Sarawak maps choose from published historical boundary vintages. Polygons are coloured on direct code matches, with narrowly documented exact-name joins for the 1955 Federal Legislative Council election and the 1959, 1964 and 1969 Peninsular DUN elections. Only unique seat names within the same state are accepted; unmatched names stay neutral. The 1954/1955 state contests use the earliest available Peninsular DUN boundary (1958) as a neutral reference only. See [map boundary methodology](methodology/map-boundaries.md).
 
+## Shareable election and constituency links
+
+The explorer keeps the current selection in the page URL, so an election or source-seat profile can be bookmarked and shared. Examples:
+
+- Federal: `?mode=federal&year=2022&seat=P.001`
+- State: `?mode=state&state=Sabah&year=2025&seat=N.01`
+
+The `seat` parameter is optional. Invalid years, states or constituency codes fall back to an available default rather than inventing a result.
+
 ## Sources and attribution
 
 - [Tindak Malaysia — Historical Election Results](https://github.com/TindakMalaysia/HISTORICAL-ELECTION-RESULTS): federal and state source CSVs, historical candidate results, and redelineation-impact tables.

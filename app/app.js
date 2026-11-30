@@ -1,7 +1,15 @@
 "use strict";
 (function(){
   const $ = id => document.getElementById(id);
-  const state = {mode:"federal",federal:[],stateManifest:[],boundaries:null,rows:[],selectedCode:null,year:2022,stateRows:[],stateSelectedCode:null,stateSelectedYear:null,federalLoadToken:0,stateLoadToken:0,federalTallyMode:"coalition",stateTallyMode:"coalition"};
+  const state = {mode:"federal",federal:[],stateManifest:[],boundaries:null,boundaryAssets:null,rows:[],selectedCode:null,year:2022,stateRows:[],stateSelectedCode:null,stateSelectedYear:null,federalLoadToken:0,stateLoadToken:0,federalTallyMode:"coalition",stateTallyMode:"coalition"};
+  const initialUrlParams=new URLSearchParams(window.location.search);
+  const initialUrlState={
+    mode:initialUrlParams.get("mode")==="state"?"state":"federal",
+    year:initialUrlParams.get("year"),
+    state:initialUrlParams.get("state"),
+    seat:initialUrlParams.get("seat")
+  };
+  let initialStateLinkPending=initialUrlState.mode==="state";
   const mapState = {
     federalMap:null,stateMap:null,federalFeatures:[],stateFeatures:[],
     federalLayers:[],stateLayer:null,boundaryCache:new Map(),
@@ -283,11 +291,11 @@
   }
   function selectFederalMapRow(row){
     if(!row)return;
-    state.selectedCode=row.code;renderRows();renderDetail();focusFederalFeature(row);
+    state.selectedCode=row.code;renderRows();renderDetail();focusFederalFeature(row);syncUrlState();
   }
   function selectStateMapRow(row){
     if(!row)return;
-    state.stateSelectedCode=row.code;renderStateRows();renderStateDetail();focusStateFeature(row);
+    state.stateSelectedCode=row.code;renderStateRows();renderStateDetail();focusStateFeature(row);syncUrlState();
   }
   async function renderFederalMap(token){
     if(!window.L||!mapState.federalMap)return;
@@ -425,9 +433,35 @@
     $("federalYear").value=String(state.year);
     $("stateSelect").innerHTML=STATES.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
   }
+  function syncUrlState(){
+    const url=new URL(window.location.href);
+    url.searchParams.set("mode",state.mode);
+    url.searchParams.delete("seat");
+    if(state.mode==="federal"){
+      url.searchParams.delete("state");
+      url.searchParams.set("year",String(state.year));
+      if(state.selectedCode)url.searchParams.set("seat",state.selectedCode);
+    }else{
+      const selectedState=$("stateSelect").value;
+      if(selectedState)url.searchParams.set("state",selectedState);
+      else url.searchParams.delete("state");
+      const cfg=state.stateManifest.find(item=>item.name===selectedState);
+      const selectedYear=cfg&&cfg.datasets&&cfg.datasets.some(item=>String(item.key)===String(state.stateSelectedYear))
+        ?state.stateSelectedYear:null;
+      if(selectedYear!=null)url.searchParams.set("year",String(selectedYear));
+      else url.searchParams.delete("year");
+      if(state.stateSelectedCode)url.searchParams.set("seat",state.stateSelectedCode);
+    }
+    const next=url.pathname+url.search+url.hash;
+    const current=window.location.pathname+window.location.search+window.location.hash;
+    if(next!==current)window.history.replaceState({atlas:true},"",next);
+  }
   function setMode(mode){
     state.mode=mode;$("federalPanel").classList.toggle("hidden",mode!=="federal");$("statePanel").classList.toggle("hidden",mode!=="state");
-    $("federalMode").classList.toggle("active",mode==="federal");$("stateMode").classList.toggle("active",mode==="state");if(mode==="state")renderState();setTimeout(()=>{if(mode==="federal"&&mapState.federalMap)mapState.federalMap.invalidateSize();if(mode==="state"&&mapState.stateMap)mapState.stateMap.invalidateSize();},100);
+    $("federalMode").classList.toggle("active",mode==="federal");$("stateMode").classList.toggle("active",mode==="state");
+    if(mode==="state")renderState();
+    setTimeout(()=>{if(mode==="federal"&&mapState.federalMap)mapState.federalMap.invalidateSize();if(mode==="state"&&mapState.stateMap)mapState.stateMap.invalidateSize();},100);
+    syncUrlState();
   }
   function renderStats(rows,election){
     const seats=rows.length;const parties=new Set(rows.map(r=>r.winnerParty).filter(p=>p&&p!=="Not recorded"&&p!=="Independent"&&p!=="Direct (no party)")).size;
@@ -493,7 +527,7 @@
     const visible=filtered.slice(0,500);
     $("federalRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.selectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span></td><td class="muted-cell">'+esc(r.state||"—")+'</td><td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="7" class="empty-cell">No constituencies match your search.</td></tr>';
     $("federalFootnote").textContent="Showing "+visible.length+" of "+filtered.length+" matching source-seat records. Winner vote share = winning-candidate votes ÷ source-reported valid votes; unavailable figures are shown as —.";
-    $("federalRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.selectedCode=tr.dataset.code;renderRows();renderDetail();focusFederalFeature(state.selectedCode);}));
+    $("federalRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.selectedCode=tr.dataset.code;renderRows();renderDetail();focusFederalFeature(state.selectedCode);syncUrlState();}));
   }
   function renderDetail(){
     const row=state.rows.find(r=>r.code===state.selectedCode);
@@ -505,7 +539,7 @@
       (candidates.length?renderCandidateRows(row,candidates):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'<p class="candidate-share-note">Vote share = candidate votes ÷ source-reported valid votes. A dash means the required figures are unavailable; source discrepancies may mean shares do not total 100%.</p></div>';
   }
 
-  async function loadFederal(year){
+  async function loadFederal(year,selectedSeat=null){
     const token=++state.federalLoadToken;
     const election=state.federal.find(e=>String(e.year)===String(year));if(!election)return;state.year=Number(year);state.selectedCode=null;
     $("federalStatus").classList.remove("error");$("federalStatus").textContent="Loading "+election.label+" source data…";$("federalRows").innerHTML='<tr><td colspan="7" class="empty-cell">Loading source file…</td></tr>';
@@ -513,8 +547,10 @@
       const response=await fetch("./data/build/federal/"+year+".json");if(!response.ok)throw new Error("Built dataset request returned HTTP "+response.status+".");
       const document=await response.json();if(token!==state.federalLoadToken)return;
       state.rows=Array.isArray(document.rows)?document.rows:[];
+      if(selectedSeat&&state.rows.some(row=>String(row.code)===String(selectedSeat)))state.selectedCode=selectedSeat;
       renderStats(state.rows,election);renderPartyChart(state.rows);renderRows();renderDetail();await renderFederalMap(token);
       $("federalStatus").textContent="Loaded "+state.rows.length+" precompiled constituency records · source imports are not independently audited SPR returns.";
+      syncUrlState();
     }catch(error){if(token!==state.federalLoadToken)return;$("federalStatus").textContent="Could not load this election: "+error.message;$("federalStatus").classList.add("error");$("federalRows").innerHTML='<tr><td colspan="7" class="empty-cell">The source file could not be loaded.</td></tr>';}
   }
   function canonicalState(value){
@@ -538,7 +574,7 @@
     const visible=filtered.slice(0,500);
     $("stateRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.stateSelectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span></td><td class="muted-cell">'+esc(r.parentCode?(r.parentCode+" "+r.parentName):"—")+'</td><td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="7" class="empty-cell">No DUN results are recorded for this state and election in the selected source file.</td></tr>';
     $("stateFootnote").textContent="Showing "+visible.length+" of "+filtered.length+" original source-seat records. Winner vote share = winning-candidate votes ÷ source-reported valid votes; unavailable figures are shown as —.";
-    $("stateRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.stateSelectedCode=tr.dataset.code;renderStateRows();renderStateDetail();focusStateFeature(state.stateSelectedCode);}));
+    $("stateRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.stateSelectedCode=tr.dataset.code;renderStateRows();renderStateDetail();focusStateFeature(state.stateSelectedCode);syncUrlState();}));
   }
   function renderStateDetail(){
     const row=state.stateRows.find(r=>r.code===state.stateSelectedCode);
@@ -551,7 +587,7 @@
       (candidates.length?renderCandidateRows(row,candidates):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'<p class="candidate-share-note">Vote share = candidate votes ÷ source-reported valid votes. A dash means the required figures are unavailable; source discrepancies may mean shares do not total 100%.</p></div>';
   }
 
-  async function loadStateResults(key,cfg){
+  async function loadStateResults(key,cfg,selectedSeat=null){
     const token=++state.stateLoadToken;
     const dataset=cfg.datasets.find(d=>d.key===key);if(!dataset)return;
     state.stateSelectedYear=key;state.stateSelectedCode=null;state.stateRows=[];
@@ -561,9 +597,11 @@
       const response=await fetch("./data/build/states/"+cfg.slug+"/"+dataset.year+".json");if(!response.ok)throw new Error("Built state dataset request returned HTTP "+response.status+".");
       const document=await response.json();if(token!==state.stateLoadToken)return;
       state.stateRows=Array.isArray(document.rows)?document.rows:[];
+      if(selectedSeat&&state.stateRows.some(row=>String(row.code)===String(selectedSeat)))state.stateSelectedCode=selectedSeat;
 
       renderStateStats(state.stateRows,dataset);renderStatePartyChart(state.stateRows);renderStateRows();renderStateDetail();renderStateMap(cfg,dataset,token);
       $("stateStatus").textContent="Loaded "+state.stateRows.length+" precompiled original DUN-seat records for "+cfg.name+" · "+dataset.label+". Candidate parties are counted separately from coalition labels.";
+      syncUrlState();
     }catch(error){
       if(token!==state.stateLoadToken)return;
       $("stateStatus").textContent="Could not load this state election: "+error.message;$("stateStatus").classList.add("error");
@@ -571,7 +609,9 @@
     }
   }
   function renderState(){
-    state.stateLoadToken++;
+    state.stateLoadToken++;state.stateSelectedYear=null;state.stateSelectedCode=null;state.stateRows=[];
+    const useInitialLink=initialStateLinkPending;
+    initialStateLinkPending=false;
     const selected=$("stateSelect").value,cfg=state.stateManifest.find(s=>s.name===selected);if(!cfg)return;
     const detailLink=cfg.detailAtlasUrl?'<a class="state-detail-link" href="'+esc(cfg.detailAtlasUrl)+'" target="_blank" rel="noopener">'+esc(cfg.detailAtlasLabel||"Open detailed historical research")+' ↗</a>':"";
     $("stateSummary").innerHTML='<div class="state-summary-card"><div class="state-symbol">MY</div><div><strong>'+esc(cfg.name)+' · Dewan Undangan Negeri</strong><span>'+esc(cfg.summary||"Explore state election data and original constituency results.")+'</span>'+detailLink+'</div></div>';
@@ -580,8 +620,12 @@
     if(cfg.status==="results"&&Array.isArray(cfg.datasets)&&cfg.datasets.length){
       yearWrap.classList.remove("hidden");results.classList.remove("hidden");
       $("stateYear").innerHTML=cfg.datasets.map(d=>'<option value="'+esc(d.key)+'">'+esc(d.label)+'</option>').join("");
-      const preferred=cfg.datasets.find(d=>d.year===2026)||cfg.datasets.find(d=>d.year===2023)||cfg.datasets[cfg.datasets.length-1];
-      $("stateYear").value=preferred.key;loadStateResults(preferred.key,cfg);
+      const linkMatchesState=useInitialLink&&initialUrlState.state&&canonicalState(initialUrlState.state)===canonicalState(cfg.name);
+      const requestedYear=linkMatchesState?initialUrlState.year:null;
+      const yearMatch=requestedYear!=null?cfg.datasets.find(d=>String(d.key)===String(requestedYear)||String(d.year)===String(requestedYear)):null;
+      const preferred=yearMatch||(cfg.datasets.find(d=>d.year===2026)||cfg.datasets.find(d=>d.year===2023)||cfg.datasets[cfg.datasets.length-1]);
+      const requestedSeat=linkMatchesState&&yearMatch?initialUrlState.seat:null;
+      $("stateYear").value=preferred.key;loadStateResults(preferred.key,cfg,requestedSeat);
     }else{
       yearWrap.classList.add("hidden");pending.classList.remove("hidden");
       pending.innerHTML='<span class="pending-tag">Data integration pending</span><h3>'+esc(cfg.name)+' data is not yet available in the shared explorer</h3><p>Its results, constituency history and source files have not yet been integrated. No results are fabricated or estimated.</p>';
@@ -602,6 +646,8 @@
       state.boundaries=await responses[2].json();
       state.boundaryAssets=responses[3].ok?await responses[3].json():{assets:{}};
       populateSelects();
+      const requestedState=state.stateManifest.find(item=>canonicalState(item.name)===canonicalState(initialUrlState.state));
+      if(initialUrlState.mode==="state"&&requestedState)$("stateSelect").value=requestedState.name;
       $("federalMode").addEventListener("click",()=>setMode("federal"));$("stateMode").addEventListener("click",()=>setMode("state"));
       document.querySelectorAll(".tally-button").forEach(button=>button.addEventListener("click",()=>{
         const scope=button.dataset.scope,mode=button.dataset.tally;
@@ -616,7 +662,15 @@
         }
       }));
       $("federalYear").addEventListener("change",e=>loadFederal(e.target.value));$("federalSearch").addEventListener("input",renderRows);$("stateSelect").addEventListener("change",renderState);$("stateYear").addEventListener("change",e=>{const cfg=state.stateManifest.find(s=>s.name===$("stateSelect").value);if(cfg)loadStateResults(e.target.value,cfg);});$("stateSearch").addEventListener("input",renderStateRows);
-      initMaps();await loadFederal(state.year);
+      initMaps();
+      if(initialUrlState.mode==="state"){
+        setMode("state");
+      }else{
+        const requestedElection=state.federal.find(item=>String(item.year)===String(initialUrlState.year));
+        const selectedYear=requestedElection?requestedElection.year:state.year;
+        $("federalYear").value=String(selectedYear);
+        await loadFederal(selectedYear,requestedElection?initialUrlState.seat:null);
+      }
     }catch(error){$("federalStatus").textContent="The atlas could not initialise: "+error.message;$("federalStatus").classList.add("error");}
   }
   init();
