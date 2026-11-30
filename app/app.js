@@ -15,7 +15,6 @@
     federalLayers:[],stateLayer:null,boundaryCache:new Map(),
     federalVintages:[],stateVintage:null,currentState:""
   };
-  const STATES = ["Perlis","Kedah","Kelantan","Terengganu","Pulau Pinang","Perak","Selangor","Negeri Sembilan","Melaka","Johor","Pahang","Sabah","Sarawak"];
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
   function fmt(value){return value==null?"—":Number(value).toLocaleString("en-MY",{maximumFractionDigits:2});}
   function auditMessages(row){
@@ -393,6 +392,17 @@
       mapState.stateMap=L.map("stateMap",{preferCanvas:true,scrollWheelZoom:true}).setView([4.2,102.2],7);
       addBaseTiles(mapState.stateMap);
     }
+    if(cfg.boundaryStatus==="not_digitised"||cfg.boundaries===false){
+      if(mapState.stateLayer){mapState.stateMap.removeLayer(mapState.stateLayer);mapState.stateLayer=null;}
+      mapState.stateFeatures=[];mapState.currentState=cfg.name;mapState.stateVintage=null;
+      $("stateMapTitle").textContent=cfg.name+" · geographic context only";
+      $("stateBoundaryBadge").textContent="No verified 1963 polygons";
+      setMapMessage("stateMapNote","Contemporary geographic basemap only. No verified 1963 electoral-division polygons are available; modern constituency boundaries are not substituted.");
+      mapState.stateMap.setView([1.3521,103.8198],11);
+      $("stateMapLegend").innerHTML='<span class="legend-muted">No 1963 electoral divisions are drawn. Constituency results remain available in the original-name table; the basemap is geographic context only.</span>';
+      setTimeout(()=>mapState.stateMap.invalidateSize(),100);
+      return;
+    }
     const source=boundaryDescriptor("dun",regionForState(cfg.name),dataset.year);
     if(!source){setMapMessage("stateMapNote","No published DUN boundary vintage is recorded for this election.",true);return;}
     try{
@@ -455,7 +465,7 @@
     const federalReset=$("federalResetMap");
     if(federalReset)federalReset.addEventListener("click",()=>mapState.federalMap.fitBounds(L.latLngBounds([[0.7,99.5],[7.5,119.8]]),{padding:[15,15]}));
     const stateReset=$("stateResetMap");
-    if(stateReset)stateReset.addEventListener("click",()=>{if(mapState.stateLayer&&mapState.stateLayer.getBounds().isValid())mapState.stateMap.fitBounds(mapState.stateLayer.getBounds(),{padding:[22,22]});});
+    if(stateReset)stateReset.addEventListener("click",()=>{if(mapState.currentState==="Singapore")mapState.stateMap.setView([1.3521,103.8198],11);else if(mapState.stateLayer&&mapState.stateLayer.getBounds().isValid())mapState.stateMap.fitBounds(mapState.stateLayer.getBounds(),{padding:[22,22]});});
   }
   function renderMapLegend(id,rows,showResults,mode){
     const el=$(id);if(!el)return;
@@ -477,7 +487,7 @@
   function populateSelects(){
     $("federalYear").innerHTML=state.federal.map(e=>'<option value="'+e.year+'">'+esc(e.label)+'</option>').join("");
     $("federalYear").value=String(state.year);
-    $("stateSelect").innerHTML=STATES.map(s=>'<option value="'+esc(s)+'">'+esc(s)+'</option>').join("");
+    $("stateSelect").innerHTML=state.stateManifest.map(item=>'<option value="'+esc(item.name)+'">'+esc(item.name+(item.jurisdictionType==="historical"?" · Historical":""))+'</option>').join("");
   }
   function syncUrlState(){
     const url=new URL(window.location.href);
@@ -605,55 +615,76 @@
     const aliases={"JOHORE":"JOHOR","PENANG":"PULAU PINANG","PENANG (SETTLEMENT OF)":"PULAU PINANG","PULAU PINANG (SETTLEMENT OF)":"PULAU PINANG","TRENGGANU":"TERENGGANU","NEGRI SEMBILAN":"NEGERI SEMBILAN","MALACCA":"MELAKA","MALACCA (SETTLEMENT OF MALACCA)":"MELAKA"};
     return aliases[s]||s;
   }
-  function renderStateStats(rows,dataset){
+  function renderStateStats(rows,dataset,cfg){
+    const historical=cfg&&cfg.jurisdictionType==="historical";
     const seats=rows.length,parties=new Set(rows.map(r=>r.winnerParty).filter(p=>p&&p!=="Not recorded"&&p!=="Independent"&&p!=="Direct (no party)")).size;
     const valid=rows.reduce((s,r)=>s+(r.validVotes||0),0),candidates=rows.reduce((s,r)=>s+r.candidates.length,0);
     const turns=rows.filter(r=>r.turnout!=null),avg=turns.length?turns.reduce((s,r)=>s+r.turnout,0)/turns.length:null;
-    const cards=[["DUN seats in source",fmt(seats)],["Distinct winning parties",fmt(parties)],["Valid votes recorded",fmt(valid||null)],["Candidate entries",fmt(candidates)],["Mean turnout",avg==null?"—":avg.toFixed(2)+"%"]];
+    const cards=[[historical?"Constituencies":"DUN seats in source",fmt(seats)],["Distinct winning parties",fmt(parties)],["Valid votes "+(historical?"(calculated)":"recorded"),fmt(valid||null)],["Candidate entries",fmt(candidates)],["Mean turnout",avg==null?(historical?"Not published":"—"):avg.toFixed(2)+"%"]];
     $("stateStats").innerHTML=cards.map(c=>'<div class="stat-card"><b>'+esc(c[1])+'</b><span>'+esc(c[0])+'</span></div>').join("");
-    $("stateTableSubtitle").textContent=dataset.label+" · "+seats+" source DUN constituencies";
+    $("stateTableSubtitle").textContent=dataset.label+" · "+seats+(historical?" original constituencies":" source DUN constituencies");
   }
   function renderStatePartyChart(rows,mode=state.stateTallyMode){renderTallyChart("statePartyChart","stateTallyNote",rows,mode);}
 
   function renderStateRows(){
+    const cfg=state.stateManifest.find(item=>item.name===$("stateSelect").value);
+    const historical=cfg&&cfg.jurisdictionType==="historical";
     const query=$("stateSearch").value.trim().toLowerCase();
     const filtered=state.stateRows.filter(r=>[r.code,r.name,r.parentCode,r.parentName,r.state,r.winner,r.group,r.winnerParty,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
     const visible=filtered.slice(0,500);
-    $("stateRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.stateSelectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span>'+auditBadge(r)+correctionBadge(r)+'</td><td class="muted-cell">'+esc(r.parentCode?(r.parentCode+" "+r.parentName):"—")+'</td><td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="7" class="empty-cell">No DUN results are recorded for this state and election in the selected source file.</td></tr>';
+    $("stateRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.stateSelectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+(historical?"Atlas ID ":"")+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span>'+auditBadge(r)+correctionBadge(r)+'</td>'+(historical?"":'<td class="muted-cell">'+esc(r.parentCode?(r.parentCode+" "+r.parentName):"—")+'</td>')+'<td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="'+(historical?6:7)+'" class="empty-cell">No constituency results match your search.</td></tr>';
     const flaggedRows=filtered.filter(row=>auditMessages(row).length).length;
-    $("stateFootnote").textContent="Showing "+visible.length+" of "+filtered.length+" original source-seat records. Winner vote share = winning-candidate votes ÷ source-reported valid votes; unavailable figures are shown as —. "+flaggedRows+" matching rows carry source-data audit flags (marked !).";
+    $("stateFootnote").textContent=historical
+      ?"Showing "+visible.length+" of "+filtered.length+" original Singapore constituencies. Elector counts and candidate votes are transcribed from ELD; valid votes and winning margin are calculated from candidate totals. Turnout is not published on the cited results page and is left blank. Atlas IDs are not historical official codes."
+      :"Showing "+visible.length+" of "+filtered.length+" original source-seat records. Winner vote share = winning-candidate votes ÷ source-reported valid votes; unavailable figures are shown as —. "+flaggedRows+" matching rows carry source-data audit flags (marked !).";
     $("stateRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.stateSelectedCode=tr.dataset.code;renderStateRows();renderStateDetail();focusStateFeature(state.stateSelectedCode);syncUrlState();}));
   }
   function renderStateDetail(){
     const row=state.stateRows.find(r=>r.code===state.stateSelectedCode);
-    if(!row){$("stateDetail").innerHTML='<p class="muted">Choose a DUN row to inspect its candidates.</p>';return;}
+    if(!row){$("stateDetail").innerHTML='<p class="muted">Choose a constituency row to inspect its candidates.</p>';return;}
+    const cfg=state.stateManifest.find(item=>item.name===$("stateSelect").value);
+    const historical=cfg&&cfg.jurisdictionType==="historical";
     const candidates=row.candidates.slice().sort((a,b)=>(b.votes||-1)-(a.votes||-1));
-    $("stateDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">'+(row.winnerParty==="Independent"||row.winnerParty==="Direct (no party)"?"Winner category: ":"Individual winning party: ")+ ''+esc(row.winnerParty)+'</div>':"")+
-      '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+auditPanel(row)+correctionPanel(row)+
+    const codeLine=historical?"Atlas ID "+row.code+" · Singapore · 21 September 1963":row.code+" · "+(row.state||"State not recorded");
+    const majorityLabel=historical?"Winning margin (calculated)":"Winning majority";
+    const turnoutValue=row.turnout==null?(historical?"Not published":"—"):row.turnout.toFixed(2)+"%";
+    const electorateLabel=historical?"Electors (ELD)":"Electorate";
+    const validLabel=historical?"Valid votes (candidate sum)":"Valid votes";
+    const candidateHeading=historical?"Official ELD candidate returns · votes and calculated vote share":"Candidates recorded in source · votes and vote share";
+    const shareNote=historical
+      ?"Vote share = candidate votes ÷ the sum of candidate votes in this constituency. ELD also publishes its own candidate percentages on the source page."
+      :"Vote share = candidate votes ÷ source-reported valid votes. A dash means the required figures are unavailable; source discrepancies may mean shares do not total 100%.";
+    $("stateDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(codeLine)+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">'+(row.winnerParty==="Independent"||row.winnerParty==="Direct (no party)"?"Winner category: ":"Winning party: ")+esc(row.winnerParty)+'</div>':"")+
+      '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>'+esc(majorityLabel)+'</small></div><div class="detail-stat"><b>'+esc(turnoutValue)+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>'+esc(electorateLabel)+'</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>'+esc(validLabel)+'</small></div></div>'+auditPanel(row)+correctionPanel(row)+
       (row.uncontested?'<p class="muted">Source marks this constituency as uncontested.</p>':"")+
-      '<div class="candidate-list"><div class="eyebrow">Candidates recorded in source · votes and vote share</div>'+
-      (candidates.length?renderCandidateRows(row,candidates):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'<p class="candidate-share-note">Vote share = candidate votes ÷ source-reported valid votes. A dash means the required figures are unavailable; source discrepancies may mean shares do not total 100%.</p></div>';
+      '<div class="candidate-list"><div class="eyebrow">'+esc(candidateHeading)+'</div>'+
+      (candidates.length?renderCandidateRows(row,candidates):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'<p class="candidate-share-note">'+esc(shareNote)+'</p></div>';
   }
-
   async function loadStateResults(key,cfg,selectedSeat=null){
     const token=++state.stateLoadToken;
     const dataset=cfg.datasets.find(d=>d.key===key);if(!dataset)return;
+    const historical=cfg.jurisdictionType==="historical";
     state.stateSelectedYear=key;state.stateSelectedCode=null;state.stateRows=[];
     $("stateStatus").classList.remove("error");$("stateStatus").textContent="Loading "+dataset.label+" source data…";
-    $("stateRows").innerHTML='<tr><td colspan="7" class="empty-cell">Loading source file…</td></tr>';
+    $("stateRows").innerHTML='<tr><td colspan="'+(historical?6:7)+'" class="empty-cell">Loading source file…</td></tr>';
     try{
       const response=await fetch("./data/build/states/"+cfg.slug+"/"+dataset.year+".json");if(!response.ok)throw new Error("Built state dataset request returned HTTP "+response.status+".");
       const document=await response.json();if(token!==state.stateLoadToken)return;
       state.stateRows=Array.isArray(document.rows)?document.rows:[];
       if(selectedSeat&&state.stateRows.some(row=>String(row.code)===String(selectedSeat)))state.stateSelectedCode=selectedSeat;
 
-      renderStateStats(state.stateRows,dataset);renderStatePartyChart(state.stateRows);renderStateRows();renderStateDetail();renderStateMap(cfg,dataset,token);
-      $("stateStatus").textContent="Loaded "+state.stateRows.length+" precompiled original DUN-seat records for "+cfg.name+" · "+dataset.label+". Candidate parties are counted separately from coalition labels.";
+      renderStateStats(state.stateRows,dataset,cfg);
+      renderStatePartyChart(state.stateRows,historical?"coalition":state.stateTallyMode);
+      if(historical)$("stateTallyNote").textContent="Seat totals are grouped by the party label published in the official Singapore Elections Department results.";
+      renderStateRows();renderStateDetail();renderStateMap(cfg,dataset,token);
+      $("stateStatus").textContent=historical
+        ?"Loaded "+state.stateRows.length+" original Singapore Legislative Assembly constituency records · 21 September 1963. Candidate vote shares and winning margins are calculated from the published candidate totals; turnout is not supplied."
+        :"Loaded "+state.stateRows.length+" precompiled original DUN-seat records for "+cfg.name+" · "+dataset.label+". Candidate parties are counted separately from coalition labels.";
       syncUrlState();
     }catch(error){
       if(token!==state.stateLoadToken)return;
-      $("stateStatus").textContent="Could not load this state election: "+error.message;$("stateStatus").classList.add("error");
-      $("stateRows").innerHTML='<tr><td colspan="7" class="empty-cell">The state source file could not be loaded.</td></tr>';
+      $("stateStatus").textContent="Could not load this election: "+error.message;$("stateStatus").classList.add("error");
+      $("stateRows").innerHTML='<tr><td colspan="'+(historical?6:7)+'" class="empty-cell">The source file could not be loaded.</td></tr>';
     }
   }
   function renderState(){
@@ -661,8 +692,26 @@
     const useInitialLink=initialStateLinkPending;
     initialStateLinkPending=false;
     const selected=$("stateSelect").value,cfg=state.stateManifest.find(s=>s.name===selected);if(!cfg)return;
+    const historical=cfg.jurisdictionType==="historical";
     const detailLink=cfg.detailAtlasUrl?'<a class="state-detail-link" href="'+esc(cfg.detailAtlasUrl)+'" target="_blank" rel="noopener">'+esc(cfg.detailAtlasLabel||"Open detailed historical research")+' ↗</a>':"";
-    $("stateSummary").innerHTML='<div class="state-summary-card"><div class="state-symbol">MY</div><div><strong>'+esc(cfg.name)+' · Dewan Undangan Negeri</strong><span>'+esc(cfg.summary||"Explore state election data and original constituency results.")+'</span>'+detailLink+'</div></div>';
+    const sourceDataset=(cfg.datasets||[]).find(item=>item.sourceUrl);
+    const sourceLink=sourceDataset?'<a class="state-source-link" href="'+esc(sourceDataset.sourceUrl)+'" target="_blank" rel="noopener">Official election source ↗</a>':"";
+    const title=historical?cfg.name+" · Historical Malaysian jurisdiction ("+(cfg.period||"")+")":cfg.name+" · Dewan Undangan Negeri";
+    $("stateSummary").innerHTML='<div class="state-summary-card"><div class="state-symbol">'+esc(cfg.symbol||(historical?"H":"MY"))+'</div><div><strong>'+esc(title)+'</strong><span>'+esc(cfg.summary||"Explore election data and original constituency results.")+'</span><div class="state-summary-links">'+sourceLink+detailLink+'</div></div></div>';
+    $("stateMapTitle").textContent=historical?cfg.name+" · geographic context only":cfg.name+" DUN constituency map";
+    $("stateMapInstruction").innerHTML=historical?'<span class="map-instruction-dot"></span> No 1963 constituency polygons are available · use the results table below · Scroll to zoom the geographic context map':'<span class="map-instruction-dot"></span> Hover for seat details · Click a constituency to open its candidate profile · Scroll to zoom';
+    $("stateBoundaryBadge").textContent=historical?"No verified 1963 polygons":"Historical boundaries";
+    $("stateSeatHeading").textContent=historical?"Constituency":"DUN seat";
+    $("stateParentHeading").hidden=historical;
+    $("statePartyHeading").textContent=historical?"Party":"Coalition / party";
+    $("stateWinnerHeading").textContent=historical?"Candidate":"Winner";
+    $("stateMajorityHeading").textContent=historical?"Margin (calculated)":"Majority";
+    $("stateSearch").placeholder=historical?"Search constituency, candidate or party…":"Search DUN, candidate or party…";
+    $("stateResultsTitle").textContent=historical?"Constituency results":"DUN constituency results";
+    $("stateProfileTitle").textContent=historical?"Constituency profile":"DUN profile";
+    $("stateTallyHeading").textContent=historical?"Seats by party":"Seats won";
+    $("stateTallyDescription").textContent=historical?"Winning party in each 1963 constituency":"Switch between coalition totals and each winning party";
+    $("stateTallyToggle").classList.toggle("hidden",historical);
     const pending=$("statePending"),results=$("stateResultsWrap"),yearWrap=$("stateYearWrap");
     pending.classList.add("hidden");results.classList.add("hidden");
     if(cfg.status==="results"&&Array.isArray(cfg.datasets)&&cfg.datasets.length){
@@ -704,6 +753,8 @@
           document.querySelectorAll('.tally-button[data-scope="federal"]').forEach(b=>b.classList.toggle("active",b===button));
           renderPartyChart(state.rows,mode);updateFederalMap();
         }else if(scope==="state"){
+          const selectedConfig=state.stateManifest.find(item=>item.name===$("stateSelect").value);
+          if(selectedConfig&&selectedConfig.jurisdictionType==="historical")return;
           state.stateTallyMode=mode;
           document.querySelectorAll('.tally-button[data-scope="state"]').forEach(b=>b.classList.toggle("active",b===button));
           renderStatePartyChart(state.stateRows,mode);updateStateMap();

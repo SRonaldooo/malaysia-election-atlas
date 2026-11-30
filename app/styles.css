@@ -192,3 +192,9 @@ tbody tr{transition:background .12s ease}
 .correction-panel p{margin:5px 0;color:#c4dde0;font-size:9px}
 .correction-panel ul{margin:5px 0;padding-left:17px}
 .correction-panel a{color:#9dd1da;text-decoration:underline}
+
+
+/* Historical jurisdiction labelling */
+.state-summary-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.state-source-link,.state-detail-link{font-size:9px;font-weight:750;color:#b8d8fa;text-decoration:underline}
+#stateParentHeading[hidden]{display:none}

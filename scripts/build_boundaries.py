@@ -364,6 +364,10 @@ def audit_election_joins(
             checks.append(check)
 
     for state in state_manifest:
+        # Historical jurisdictions without verified boundary assets are deliberately
+        # excluded from the geometry join audit; the frontend must show context only.
+        if state.get("boundaryStatus") == "not_digitised" or state.get("boundaries") is False:
+            continue
         state_name = state["name"]
         state_slug = state["slug"]
         region = "sabah" if canonical_state(state_name) == "SABAH" else "sarawak" if canonical_state(state_name) == "SARAWAK" else "peninsular"

@@ -6,6 +6,8 @@ from build_data import (
     canonical_state,
     parse_csv_text,
     warning_baseline_issues,
+    read_csv_rows,
+    ROOT,
 )
 
 
@@ -278,6 +280,32 @@ class NormalizerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "value guard failed"):
             apply_source_corrections(rows, "Sarawak", 2021, [correction])
 
+
+
+class Singapore1963SourceTests(unittest.TestCase):
+    def test_official_1963_transcription_is_complete_and_arithmetically_consistent(self):
+        rows = read_csv_rows(
+            ROOT / "data" / "states" / "source" / "singapore-1963.csv",
+            1963,
+            "state",
+        )
+        self.assertEqual(len(rows), 51)
+        self.assertEqual(sum(len(row["candidates"]) for row in rows), 210)
+        self.assertEqual({row["state"] for row in rows}, {"SINGAPORE"})
+        self.assertEqual(len({row["code"] for row in rows}), 51)
+        for row in rows:
+            votes = sorted(
+                (candidate["votes"] for candidate in row["candidates"]),
+                reverse=True,
+            )
+            self.assertTrue(all(vote is not None for vote in votes))
+            self.assertEqual(row["validVotes"], sum(votes))
+            self.assertEqual(row["majority"], votes[0] - votes[1])
+            self.assertIsNone(row["turnout"])
+        winners = {}
+        for row in rows:
+            winners[row["winnerParty"]] = winners.get(row["winnerParty"], 0) + 1
+        self.assertEqual(winners, {"PAP": 37, "BS": 13, "UPP": 1})
 
 
 if __name__ == "__main__":

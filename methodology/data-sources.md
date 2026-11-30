@@ -78,3 +78,20 @@ Current overlays:
 
 - **Perak 1982, Gopeng/Guntong:** move the 731-vote Jaganathan a/l Narianasamy Independent candidacy from Gopeng to Guntong. This is supported by a seat-by-seat secondary archive cross-check and arithmetic reconciliation, but has not yet been independently verified against the original SPR gazette.
 - **Sarawak 2021, N.72 Lambir:** correct the majority from 5,562 to 5,790 under the official P.U. (B) 1/2022 corrigendum. The candidate totals in the preserved source already reflect the corrigendum.
+
+
+## Singapore: historical Malaysian jurisdiction
+
+Singapore was a state of Malaysia from **16 September 1963 until 9 August 1965**. The National Archives of Singapore describes its admission to the Federation on 16 September 1963, while the Republic of Singapore Independence Act 1965 took effect on 9 August 1965 ([National Archives of Singapore](https://corporate.nas.gov.sg/discover-archives/media/lawoftheland/); [Singapore Statutes Online](https://sso.agc.gov.sg/Act/RSIA1965)). Singapore's Elections Department states that the **21 September 1963 Legislative Assembly election was the only Legislative Assembly election held while Singapore was part of the Federation of Malaysia** ([ELD election milestones](https://www.eld.gov.sg/70th_milestones.html)).
+
+The Atlas includes the candidate results published by the Elections Department for all 51 constituencies. The official page provides candidate names, party labels, vote totals, candidate vote percentages and the number of electors for each constituency ([ELD — 1963 Legislative Assembly General Election Results](https://www.eld.gov.sg/elections_past_parliamentary1963.html)). The transcription contains 210 candidate entries. Party labels are retained as the abbreviations published by ELD; the Atlas does not infer coalition groupings.
+
+**Derived fields and limitations:**
+
+- The ELD page does not provide a constituency-level valid-vote total in the displayed table. The Atlas calculates valid votes as the sum of the listed candidate vote totals.
+- The Atlas calculates the winning margin as the highest candidate vote total minus the second-highest candidate vote total. This is explicitly a calculated field, not a transcribed ELD majority figure. Winner and candidate vote shares in the Atlas are recalculated and rounded to two decimal places; ELD's displayed percentages may differ by 0.01 percentage points because of its own percentage formatting.
+- The page lists electors but does not provide turnout percentages in this results table. Turnout is left unavailable; it is not estimated from candidate votes.
+- Constituency identifiers such as `SG-1963-001` are stable Atlas-assigned IDs. They are not presented as official historical constituency codes.
+- The 1963 election produced 37 PAP, 13 Barisan Sosialis (BS) and 1 United People's Party (UPP) constituency wins, based on the transcribed candidate vote totals.
+
+This import is a historical state-assembly election record. It does not extend the Atlas's Malaysian election scope to Singapore's post-independence elections. The official ELD milestone is the basis for limiting Singapore Legislative Assembly coverage during the Federation period to the 1963 election. As with other source imports, the transcription is not a substitute for independent verification against the original gazetted return.

@@ -77,3 +77,10 @@ The script verifies each downloaded file against the reviewed SHA-256 and featur
 The ElectionData.MY catalogue recommends citing the boundary digitisation and validation work as:
 
 Thevananthan, T., & Chacko, D. P. (2025). *The Malaysian Election Corpus (MECo): Electoral Maps and Cartograms from 1954 to 2025*. arXiv preprint arXiv:2512.24211.
+
+
+## Singapore historical map coverage
+
+The 1963 Singapore election is available in the results table, but **verified 1963 electoral-division polygons have not yet been integrated**. The Singapore entry is explicitly excluded from the boundary join audit through `boundaryStatus: not_digitised`. Its map panel displays a contemporary geographic basemap only, with a prominent notice that no 1963 electoral divisions are drawn.
+
+A georeferenced 1963 topographical map is not an electoral-boundary dataset. Similarly, today's Singapore electoral divisions cannot be used as proxies for 1963 seats: electoral boundaries and constituency names have changed. Neither is used to colour or join historical results. A future 1963 constituency layer must be sourced from an authoritative historical delimitation or Gazette plan, digitised and independently checked before it is enabled. Until that work is complete, every Singapore constituency remains accessible through the original-name results table without a polygon join.

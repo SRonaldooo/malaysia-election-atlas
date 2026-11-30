@@ -1380,5 +1380,26 @@
     ],
     "detailAtlasUrl": "./states/sarawak/index.html",
     "detailAtlasLabel": "Open detailed Sarawak predecessor and boundary research"
+  },
+  {
+    "name": "Singapore",
+    "slug": "singapore",
+    "status": "results",
+    "jurisdictionType": "historical",
+    "period": "16 September 1963 – 9 August 1965",
+    "symbol": "SG",
+    "boundaries": false,
+    "boundaryStatus": "not_digitised",
+    "summary": "Historical Malaysian jurisdiction from 16 September 1963 to 9 August 1965. Includes the 21 September 1963 Legislative Assembly election, which Singapore's Elections Department identifies as the only Legislative Assembly election held during the Federation period.",
+    "datasets": [
+      {
+        "key": "1963",
+        "year": 1963,
+        "label": "1963 Legislative Assembly Election · 21 September",
+        "file": "source/singapore-1963.csv",
+        "source": "Singapore Elections Department — official published results",
+        "sourceUrl": "https://www.eld.gov.sg/elections_past_parliamentary1963.html"
+      }
+    ]
   }
 ]

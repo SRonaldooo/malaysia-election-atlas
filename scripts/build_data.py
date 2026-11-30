@@ -605,7 +605,7 @@ def build() -> dict[str, Any]:
         summary["federal"]["rows"] += len(rows)
         summary["federal"]["candidateEntries"] += sum(len(row["candidates"]) for row in rows)
 
-    # All 13 states use the same build output, regardless of their source format.
+    # Configured state and historical-jurisdiction datasets use the same build output, regardless of source format.
     for state in state_manifest:
         state_name = state["name"]
         state_slug = state["slug"]
@@ -652,6 +652,7 @@ def build() -> dict[str, Any]:
                     "year": year,
                     "source": source_description,
                     "sourceFile": dataset["file"],
+                    "sourceUrl": dataset.get("sourceUrl"),
                     "rows": rows,
                 },
             )
@@ -724,7 +725,7 @@ def main() -> int:
     print(
         "DATA BUILD PASSED — "
         f"{summary['federal']['datasets']} federal datasets / {summary['federal']['rows']:,} rows; "
-        f"{summary['states']['datasets']} state datasets / {summary['states']['rows']:,} rows."
+        f"{summary['states']['datasets']} state/historical-jurisdiction datasets / {summary['states']['rows']:,} rows."
     )
     print("Warning regression baseline PASSED.")
     if summary["warnings"]:
