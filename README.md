@@ -47,15 +47,19 @@ Not every state held a DUN election in every federal general-election year. The 
 │   └── styles.css
 ├── scripts/
 │   ├── build_data.py             # Standard-library source normalizer and audit
-│   └── test_build_data.py        # Unit tests for the build pipeline
+│   ├── build_boundaries.py       # Fetch, verify and audit local TopoJSON assets
+│   ├── test_build_data.py        # Election-data normalizer tests
+│   ├── test_build_boundaries.py  # Boundary validation and join tests
+│   └── test_topojson.cjs         # Browser TopoJSON decoder tests
 ├── data/
 │   ├── build/                    # Generated JSON and validation report (git-ignored)
 │   ├── known-warnings.json       # CI warning-count regression ceilings
-│   ├── catalogue.json            # Upstream historical boundary vintages
-│   ├── source-lock.json          # Reviewed SHA-256 pins for all boundary source files
-│   ├── assets/                   # Generated, locally served TopoJSON snapshots (git-ignored)
-│   ├── assets-manifest.json      # Content hashes and filenames for snapshots (generated)
-│   └── build-report.json         # Feature and result-join audit (generated)
+│   ├── boundaries/
+│   │   ├── catalogue.json        # Historical boundary vintage schedule
+│   │   ├── source-lock.json      # Reviewed SHA-256 pins for 37 map sources
+│   │   ├── assets/               # Generated local TopoJSON (git-ignored)
+│   │   ├── assets-manifest.json  # Generated asset names and hashes
+│   │   └── build-report.json     # Generated geometry and join audit
 │   ├── federal/
 │   │   ├── elections.json
 │   │   ├── coverage.json

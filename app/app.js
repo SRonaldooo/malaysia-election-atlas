@@ -336,6 +336,7 @@
       const group=L.featureGroup(mapState.federalLayers);
       if(group.getBounds().isValid())mapState.federalMap.fitBounds(group.getBounds(),{padding:[18,18]});
       updateFederalMap();
+      if(state.selectedCode){const selectedRow=state.rows.find(row=>row.code===state.selectedCode);if(selectedRow)focusFederalFeature(selectedRow);}
       if(failures.length)setMapMessage("federalMapNote",$("federalMapNote").textContent+" Boundary load warning: "+failures.join(" | "),true);
     }else{
       setMapMessage("federalMapNote","Historical boundary layers could not be loaded. "+failures.join(" | "),true);
@@ -391,6 +392,7 @@
       const bounds=mapState.stateLayer.getBounds();
       if(bounds.isValid())mapState.stateMap.fitBounds(bounds,{padding:[22,22]});
       updateStateMap();
+      if(state.stateSelectedCode){const selectedRow=state.stateRows.find(row=>row.code===state.stateSelectedCode);if(selectedRow)focusStateFeature(selectedRow);}
       setTimeout(()=>mapState.stateMap.invalidateSize(),100);
     }catch(error){
       if(token===state.stateLoadToken)setMapMessage("stateMapNote","Could not load "+source.label+" "+source.year+" DUN boundaries: "+error.message,true);
