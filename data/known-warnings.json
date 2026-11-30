@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-11-29",
+  "observedCommit": "5fd86cbac5ac513b74e45a5a5c059477c664a2c8",
+  "description": "Count-based regression ceilings captured from the last successful build before warning-baseline enforcement.",
+  "warningLimits": {
+    "candidate_votes_do_not_sum_to_valid_votes": 6,
+    "recorded_majority_differs_from_candidate_votes": 10
+  },
+  "policy": "A warning category not listed here, or a count above its ceiling, fails the data build. Lower counts are allowed. These ceilings are not row-level approvals and do not certify source data as correct; review validation-report.json and reduce ceilings when source data are corrected."
+}

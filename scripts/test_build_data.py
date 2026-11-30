@@ -4,6 +4,7 @@ from build_data import (
     audit_rows,
     canonical_state,
     parse_csv_text,
+    warning_baseline_issues,
 )
 
 
@@ -75,6 +76,39 @@ class NormalizerTests(unittest.TestCase):
         audit_rows(rows, "fixture", warnings)
         self.assertEqual(warnings["candidate_votes_do_not_sum_to_valid_votes"]["count"], 1)
         self.assertEqual(warnings["recorded_majority_differs_from_candidate_votes"]["count"], 1)
+
+    def test_warning_baseline_allows_known_counts_and_reductions(self):
+        baseline = {
+            "schemaVersion": 1,
+            "warningLimits": {
+                "candidate_votes_do_not_sum_to_valid_votes": 6,
+                "recorded_majority_differs_from_candidate_votes": 10,
+            },
+        }
+        warnings = {
+            "candidate_votes_do_not_sum_to_valid_votes": {"count": 5},
+            "recorded_majority_differs_from_candidate_votes": {"count": 10},
+        }
+        self.assertEqual(warning_baseline_issues(warnings, baseline), [])
+
+    def test_warning_baseline_rejects_new_categories_and_increases(self):
+        baseline = {
+            "schemaVersion": 1,
+            "warningLimits": {"candidate_votes_do_not_sum_to_valid_votes": 6},
+        }
+        warnings = {
+            "candidate_votes_do_not_sum_to_valid_votes": {"count": 7},
+            "duplicate_constituency_code": {"count": 1},
+        }
+        issues = warning_baseline_issues(warnings, baseline)
+        self.assertEqual(len(issues), 2)
+        self.assertTrue(any("increased" in issue for issue in issues))
+        self.assertTrue(any("new warning category" in issue for issue in issues))
+
+    def test_warning_baseline_rejects_invalid_schema(self):
+        self.assertTrue(
+            warning_baseline_issues({}, {"schemaVersion": 2, "warningLimits": {}})
+        )
 
 
 if __name__ == "__main__":

@@ -4,3 +4,6 @@ data/build/
 # Python
 __pycache__/
 *.py[cod]
+
+# Staged GitHub Pages output
+_site/

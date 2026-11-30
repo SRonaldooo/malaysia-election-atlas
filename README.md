@@ -50,6 +50,7 @@ Not every state held a DUN election in every federal general-election year. The 
 │   └── test_build_data.py        # Unit tests for the build pipeline
 ├── data/
 │   ├── build/                    # Generated JSON and validation report (git-ignored)
+│   ├── known-warnings.json       # CI warning-count regression ceilings
 │   ├── federal/
 │   │   ├── elections.json
 │   │   ├── coverage.json
@@ -95,14 +96,22 @@ The original source files are preserved under `data/federal/source/`, `data/stat
 - State datasets: `data/build/states/{state-slug}/{year}.json`.
 - Audit summary: `data/build/validation-report.json`.
 
-The generated directory is intentionally git-ignored and recreated on every build. The pipeline does not rewrite, merge or estimate election results. It checks required source columns, required files, non-empty dataset coverage, duplicate constituency codes and arithmetic consistency where the source provides enough vote data. Arithmetic and duplicate-code discrepancies are reported as warnings with examples; they are not silently corrected and do not automatically fail deployment. Missing files, incompatible schemas, empty configured datasets, failed unit tests or a failed build stop deployment.
+The generated directory is intentionally git-ignored and recreated on every build. The pipeline does not rewrite, merge or estimate election results. It checks required source columns, required files, non-empty dataset coverage, duplicate constituency codes and arithmetic consistency where the source provides enough vote data. Audit warnings are compared with `data/known-warnings.json`: a new warning category or a count above its documented ceiling fails the build. The current ceilings were captured from the successful 29 November 2026 build (6 candidate-vote/valid-vote sum discrepancies and 10 recorded-majority discrepancies). These are count-based regression limits, not proof that each underlying discrepancy has been independently verified. The report retains warning examples; investigate them and lower the ceilings when source corrections reduce the counts. No source values are silently adjusted. Missing files, incompatible schemas, empty configured datasets, failed unit tests, a warning-baseline regression or a failed build stop deployment.
 
-Run the build and tests before starting the local site:
+Run the build and tests before starting the local site.
 
+**Windows (PowerShell or Command Prompt):**
+```powershell
+py -3 scripts/build_data.py
+py -3 -m unittest discover -s scripts -p "test_*.py" -v
+py -3 -m http.server 8000
+```
+
+**macOS / Linux:**
 ```bash
-python scripts/build_data.py
-python -m unittest discover -s scripts -p "test_*.py" -v
-python -m http.server 8000
+python3 scripts/build_data.py
+python3 -m unittest discover -s scripts -p "test_*.py" -v
+python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000. GitHub Actions runs the same build and tests before publishing GitHub Pages. The published frontend remains a static site and has no Python runtime dependency.
@@ -115,7 +124,7 @@ The audit report is a reproducibility and quality-control aid, not an independen
 2. Under **Build and deployment → Source**, choose **GitHub Actions**.
 3. The workflow in `.github/workflows/pages.yml` builds and audits the JSON datasets, runs the normalizer tests, then deploys the static website when commits reach `main`.
 
-The repository is deployed through GitHub Actions. The published site is [malaysia-election-atlas](https://sronaldooo.github.io/malaysia-election-atlas/).
+The repository is deployed through GitHub Actions. The workflow assembles a dedicated `_site/` directory containing the browser assets, compiled election JSON, boundary catalogue, methodology pages and supplementary Sabah/Sarawak atlases. Preserved source CSVs, normalized source archives and Python build scripts remain in the Git repository but are not duplicated into the public Pages artifact. The published site is [malaysia-election-atlas](https://sronaldooo.github.io/malaysia-election-atlas/).
 
 For local development, first run the build and test commands above, then start the HTTP server at http://localhost:8000.
 

@@ -38,13 +38,24 @@ jobs:
       - name: Check frontend JavaScript syntax
         run: node --check app/app.js
 
+      - name: Assemble the deployable site
+        run: |
+          rm -rf _site
+          mkdir -p _site/data/federal _site/data/states _site/data/boundaries
+          cp index.html README.md LICENSE sitemap.xml google81b043df1321153a.html .nojekyll _site/
+          cp -R app methodology states _site/
+          cp data/federal/elections.json _site/data/federal/
+          cp data/states/manifest.json _site/data/states/
+          cp data/boundaries/catalogue.json _site/data/boundaries/
+          cp -R data/build _site/data/
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment

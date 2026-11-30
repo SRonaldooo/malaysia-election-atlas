@@ -295,6 +295,34 @@ def audit_rows(
                 )
 
 
+def warning_baseline_issues(
+    warnings: dict[str, dict[str, Any]], baseline: dict[str, Any]
+) -> list[str]:
+    """Return new or increased audit-warning counts against the committed baseline.
+
+    Limits are count-based ceilings, not claims that each discrepancy is verified.
+    """
+    if not isinstance(baseline, dict) or baseline.get("schemaVersion") != 1:
+        return ["data/known-warnings.json has an unsupported or missing schemaVersion"]
+    limits = baseline.get("warningLimits")
+    if not isinstance(limits, dict):
+        return ["data/known-warnings.json must contain a warningLimits object"]
+
+    issues: list[str] = []
+    for code, limit in limits.items():
+        if not isinstance(limit, int) or isinstance(limit, bool) or limit < 0:
+            issues.append(f"invalid warning limit for {code!r}: {limit!r}")
+    for code, detail in sorted(warnings.items()):
+        count = detail.get("count", 0)
+        if not isinstance(count, int) or isinstance(count, bool) or count < 0:
+            issues.append(f"invalid current warning count for {code!r}: {count!r}")
+        elif code not in limits:
+            issues.append(f"new warning category {code!r}: {count} occurrence(s)")
+        elif isinstance(limits[code], int) and not isinstance(limits[code], bool) and count > limits[code]:
+            issues.append(f"{code!r} increased from its ceiling of {limits[code]} to {count}")
+    return issues
+
+
 def build() -> dict[str, Any]:
     warnings: dict[str, dict[str, Any]] = {}
     federal_catalogue = read_json(ROOT / "data" / "federal" / "elections.json")
@@ -399,7 +427,17 @@ def build() -> dict[str, Any]:
             state_summary["datasets"] += 1
             state_summary["rows"] += len(rows)
 
+    baseline_path = ROOT / "data" / "known-warnings.json"
+    baseline = read_json(baseline_path)
+    issues = warning_baseline_issues(warnings, baseline)
+    summary["warningBaseline"] = {
+        "file": str(baseline_path.relative_to(ROOT)),
+        "status": "failed" if issues else "passed",
+        "warningLimits": baseline.get("warningLimits", {}),
+    }
     write_json(BUILD / "validation-report.json", summary)
+    if issues:
+        raise ValueError("Warning baseline failed: " + "; ".join(issues))
     return summary
 
 
@@ -415,6 +453,7 @@ def main() -> int:
         f"{summary['federal']['datasets']} federal datasets / {summary['federal']['rows']:,} rows; "
         f"{summary['states']['datasets']} state datasets / {summary['states']['rows']:,} rows."
     )
+    print("Warning regression baseline PASSED.")
     if summary["warnings"]:
         print("Non-fatal source-data audit warnings:")
         for code, detail in sorted(summary["warnings"].items()):
