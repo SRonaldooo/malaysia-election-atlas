@@ -1,9 +1,9 @@
 {
-  "version": 1,
+  "version": 2,
   "source": "ElectionData.MY open data lake — Electoral Maps / Delimitation",
   "sourceUrl": "https://electiondata.my/data-catalogue/",
   "licensing": "CC0",
-  "endpointPattern": "https://lake.electiondata.my/maps/delimitations/{region}_{year}_{kind}.geojson",
+  "endpointPattern": "https://lake.electiondata.my/maps/delimitations/{region}_{year}_{type}.topojson",
   "kinds": {
     "parliament": {
       "peninsular": {
@@ -82,5 +82,6 @@
     "For 1954/1955 state contests, the earliest digitised DUN layer is 1958; it is displayed only as an approximate geography reference and is not coloured with historical results.",
     "When a historical source-seat code does not match the selected boundary vintage, leave that polygon uncoloured and retain the source-seat result in the table.",
     "Never prorate or duplicate historical votes to create modern-boundary totals."
-  ]
+  ],
+  "format": "TopoJSON"
 }

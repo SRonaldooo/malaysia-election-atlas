@@ -51,6 +51,10 @@ Not every state held a DUN election in every federal general-election year. The 
 ├── data/
 │   ├── build/                    # Generated JSON and validation report (git-ignored)
 │   ├── known-warnings.json       # CI warning-count regression ceilings
+│   ├── catalogue.json            # Upstream historical boundary vintages
+│   ├── assets/                   # Generated, locally served TopoJSON snapshots (git-ignored)
+│   ├── assets-manifest.json      # Content hashes and filenames for snapshots (generated)
+│   └── build-report.json         # Feature and result-join audit (generated)
 │   ├── federal/
 │   │   ├── elections.json
 │   │   ├── coverage.json
@@ -103,6 +107,7 @@ Run the build and tests before starting the local site.
 **Windows (PowerShell or Command Prompt):**
 ```powershell
 py -3 scripts/build_data.py
+py -3 scripts/build_boundaries.py
 py -3 -m unittest discover -s scripts -p "test_*.py" -v
 py -3 -m http.server 8000
 ```
@@ -110,13 +115,14 @@ py -3 -m http.server 8000
 **macOS / Linux:**
 ```bash
 python3 scripts/build_data.py
+python3 scripts/build_boundaries.py
 python3 -m unittest discover -s scripts -p "test_*.py" -v
 python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000. GitHub Actions runs the same build and tests before publishing GitHub Pages. The published frontend remains a static site and has no Python runtime dependency.
 
-The audit report is a reproducibility and quality-control aid, not an independent audit against SPR gazetted returns. Boundary GeoJSON remains a separately documented runtime dependency; automated geometry-join auditing is still future work.
+The election audit report is a reproducibility and quality-control aid, not an independent audit against SPR gazetted returns. Historical map assets are downloaded as CC0 TopoJSON during the build, validated, content-hash named and served from this repository's own Pages site. The browser no longer fetches constituency geometry from the ElectionData.MY data lake at runtime. The boundary build report records source hashes, feature counts, identifier checks and election-to-boundary join coverage. A deploy is stopped if an asset is missing, malformed or has no usable join for a non-proxy election map.
 
 ## Deploy with GitHub Pages
 
@@ -124,7 +130,7 @@ The audit report is a reproducibility and quality-control aid, not an independen
 2. Under **Build and deployment → Source**, choose **GitHub Actions**.
 3. The workflow in `.github/workflows/pages.yml` builds and audits the JSON datasets, runs the normalizer tests, then deploys the static website when commits reach `main`.
 
-The repository is deployed through GitHub Actions. The workflow assembles a dedicated `_site/` directory containing the browser assets, compiled election JSON, boundary catalogue, methodology pages and supplementary Sabah/Sarawak atlases. Preserved source CSVs, normalized source archives and Python build scripts remain in the Git repository but are not duplicated into the public Pages artifact. The published site is [malaysia-election-atlas](https://sronaldooo.github.io/malaysia-election-atlas/).
+The repository is deployed through GitHub Actions. The workflow assembles a dedicated `_site/` directory containing the browser assets, compiled election JSON, validated local TopoJSON boundary snapshots, boundary catalogue, methodology pages and supplementary Sabah/Sarawak atlases. Preserved source CSVs, normalized source archives and Python build scripts remain in the Git repository but are not duplicated into the public Pages artifact. The published site is [malaysia-election-atlas](https://sronaldooo.github.io/malaysia-election-atlas/).
 
 For local development, first run the build and test commands above, then start the HTTP server at http://localhost:8000.
 

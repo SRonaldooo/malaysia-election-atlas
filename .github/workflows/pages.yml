@@ -32,11 +32,17 @@ jobs:
       - name: Build and audit election datasets
         run: python scripts/build_data.py
 
+      - name: Build and audit historical boundary assets
+        run: python scripts/build_boundaries.py
+
       - name: Run data pipeline tests
         run: python -B -m unittest discover -s scripts -p "test_*.py" -v
 
       - name: Check frontend JavaScript syntax
-        run: node --check app/app.js
+        run: |
+          node --check app/topojson.js
+          node --check app/app.js
+          node scripts/test_topojson.cjs
 
       - name: Assemble the deployable site
         run: |
@@ -46,7 +52,8 @@ jobs:
           cp -R app methodology states _site/
           cp data/federal/elections.json _site/data/federal/
           cp data/states/manifest.json _site/data/states/
-          cp data/boundaries/catalogue.json _site/data/boundaries/
+          cp data/boundaries/catalogue.json data/boundaries/assets-manifest.json data/boundaries/build-report.json _site/data/boundaries/
+          cp -R data/boundaries/assets _site/data/boundaries/
           cp -R data/build _site/data/
 
       - name: Configure GitHub Pages

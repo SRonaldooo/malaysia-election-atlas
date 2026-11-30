@@ -92,8 +92,13 @@
     const type=kind==="parliament"?"parlimen":"dun";
     return {
       kind,region,label:regional.label,year:vintage,proxy,
-      url:"https://lake.electiondata.my/maps/delimitations/"+slug+"_"+vintage+"_"+type+".geojson"
+      url:boundaryAssetUrl(slug,vintage,type)
     };
+  }
+  function boundaryAssetUrl(region,vintage,type){
+    const key=region+"_"+vintage+"_"+type+".topojson";
+    const asset=state.boundaryAssets&&state.boundaryAssets.assets&&state.boundaryAssets.assets[key];
+    return asset&&asset.file?"./data/boundaries/assets/"+asset.file:null;
   }
   function boundaryLabel(vintage){
     if(!vintage)return "Boundary vintage unavailable";
@@ -112,8 +117,12 @@
   async function readGeoJSON(url){
     const response=await fetch(url);
     if(!response.ok)throw new Error("Boundary request failed ("+response.status+").");
-    const data=await response.json();
-    if(!data||!Array.isArray(data.features))throw new Error("Boundary source did not return a GeoJSON FeatureCollection.");
+    const payload=await response.json();
+    const data=payload&&payload.type==="Topology"
+      ?(window.AtlasTopoJSON&&window.AtlasTopoJSON.featureCollection(payload))
+      :payload;
+    if(!data||data.type!=="FeatureCollection"||!Array.isArray(data.features))
+      throw new Error("The local boundary asset is not a valid TopoJSON or GeoJSON feature collection.");
     return data;
   }
   function loadBoundary(url){
@@ -288,6 +297,7 @@
     const failures=[];
     for(const source of sources){
       try{
+        if(!source.url)throw new Error("This historical boundary asset is not present in the local build.");
         const data=await loadBoundary(source.url);
         if(token!==state.federalLoadToken)return;
         data.features.forEach(feature=>{feature._atlasBoundaryProxy=source.proxy;feature._atlasBoundaryYear=source.year;});
@@ -331,6 +341,7 @@
     const source=boundaryDescriptor("dun",regionForState(cfg.name),dataset.year);
     if(!source){setMapMessage("stateMapNote","No published DUN boundary vintage is recorded for this election.",true);return;}
     try{
+      if(!source.url)throw new Error("This historical boundary asset is not present in the local build.");
       const data=await loadBoundary(source.url);
       if(token!==state.stateLoadToken)return;
       const target=canonicalState(cfg.name);
@@ -576,9 +587,19 @@
   }
   async function init(){
     try{
-      const responses=await Promise.all([fetch("./data/federal/elections.json"),fetch("./data/states/manifest.json"),fetch("./data/boundaries/catalogue.json")]);
-      if(!responses[0].ok||!responses[1].ok||!responses[2].ok)throw new Error("Could not load the project data manifests.");
-      state.federal=await responses[0].json();state.stateManifest=await responses[1].json();state.boundaries=await responses[2].json();populateSelects();
+      const responses=await Promise.all([
+        fetch("./data/federal/elections.json"),
+        fetch("./data/states/manifest.json"),
+        fetch("./data/boundaries/catalogue.json"),
+        fetch("./data/boundaries/assets-manifest.json")
+      ]);
+      if(!responses[0].ok||!responses[1].ok||!responses[2].ok)
+        throw new Error("Could not load the project data manifests.");
+      state.federal=await responses[0].json();
+      state.stateManifest=await responses[1].json();
+      state.boundaries=await responses[2].json();
+      state.boundaryAssets=responses[3].ok?await responses[3].json():{assets:{}};
+      populateSelects();
       $("federalMode").addEventListener("click",()=>setMode("federal"));$("stateMode").addEventListener("click",()=>setMode("state"));
       document.querySelectorAll(".tally-button").forEach(button=>button.addEventListener("click",()=>{
         const scope=button.dataset.scope,mode=button.dataset.tally;

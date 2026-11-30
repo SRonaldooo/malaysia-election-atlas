@@ -4,13 +4,13 @@
 
 The atlas now selects the digitised constituency boundary vintage that was in force at or before the selected election year. It uses the GeoJSON layers published in the [ElectionData.MY data catalogue](https://electiondata.my/data-catalogue/). The boundary maps are identified as **CC0 / public domain** and expose constituency identifiers such as `code_parlimen` and `code_dun`.
 
-The endpoint convention is:
+The upstream data lake publishes both GeoJSON and TopoJSON. The build pipeline downloads the TopoJSON variant using this endpoint convention:
 
 ```text
-https://lake.electiondata.my/maps/delimitations/{region}_{year}_{type}.geojson
+https://lake.electiondata.my/maps/delimitations/{region}_{year}_{type}.topojson
 ```
 
-where `type` is `parlimen` or `dun`.
+where `type` is `parlimen` or `dun`. These source maps are marked CC0 by ElectionData.MY. The generated snapshots are content-hash named under `data/boundaries/assets/` and are copied into the Pages artifact. The application decodes TopoJSON locally before passing features to Leaflet.
 
 ### Parliamentary boundaries
 
@@ -59,11 +59,18 @@ The catalogue's earliest Peninsular DUN layer is 1958, while selected state cont
 
 The listed vintages are digitised map layers, not proof that every feature can be joined to every results file. Historical codes, names and delimitation schedules vary. The map note reports how many polygons are directly joined; unmatched features are left neutral, and the original results remain available in the table.
 
+## Boundary asset build and audit
+
+`scripts/build_boundaries.py` fetches every historical vintage listed in `data/boundaries/catalogue.json` as TopoJSON. It validates the topology structure, geometry types, arc references, required constituency identifiers and uniqueness constraints. It then checks the map joins used by the frontend for every imported federal and DUN election: normalized original codes are preferred, with only the documented 1955 federal and 1959/1964/1969 state exact-name fallbacks. Pre-1958 state proxy maps are intentionally not treated as election-result joins.
+
+The script writes content-hash named files into `data/boundaries/assets/`, plus `assets-manifest.json` and `build-report.json`. These generated files are git-ignored, rebuilt locally with the script, and included in the deploy artifact. Consequently the browser loads geometry from the same GitHub Pages origin as the application; an upstream outage affects the next build, not visitors using an already deployed version. If the upstream source changes or is unavailable during a build, CI fails and the previous Pages deployment remains in place. The report records each source URL, SHA-256 digest, byte size, feature count, code coverage and election-level join statistics.
+
 ## Runtime dependencies
 
 - Leaflet 1.9.4 is loaded from unpkg.
 - Base-map tiles are served by OpenStreetMap's standard tile service and are attributed in the map.
-- Boundary GeoJSON is fetched from ElectionData.MY at runtime and cached in memory during a browsing session. If its data lake or CORS service is unavailable, map polygons may fail to load even though the local election tables continue to work. Election result rows are precompiled into a consistent JSON schema by scripts/build_data.py before deployment; this build pipeline does not yet audit the remote geometry joins.
+- ElectionData.MY is a build-time source for CC0 TopoJSON boundary snapshots, not a browser runtime dependency.
+- Election result rows are precompiled into a consistent JSON schema by `scripts/build_data.py` before deployment.
 
 ## Academic citation
 

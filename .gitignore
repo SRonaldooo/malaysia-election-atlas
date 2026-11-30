@@ -7,3 +7,8 @@ __pycache__/
 
 # Staged GitHub Pages output
 _site/
+
+# Generated local copies of CC0 boundary assets and audit output
+data/boundaries/assets/
+data/boundaries/assets-manifest.json
+data/boundaries/build-report.json
