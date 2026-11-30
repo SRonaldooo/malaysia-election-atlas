@@ -151,6 +151,22 @@ class NormalizerTests(unittest.TestCase):
         issues = warning_baseline_issues(warnings, baseline)
         self.assertTrue(any("new row-level warning fingerprint" in issue for issue in issues))
 
+    def test_fingerprint_baseline_allows_resolved_or_reduced_issues(self):
+        baseline = {
+            "schemaVersion": 1,
+            "warningLimits": {"candidate_votes_do_not_sum_to_valid_votes": 2},
+            "warningFingerprints": {
+                "candidate_votes_do_not_sum_to_valid_votes": ["issue-a", "issue-b"]
+            },
+        }
+        warnings = {
+            "candidate_votes_do_not_sum_to_valid_votes": {
+                "count": 1,
+                "fingerprints": ["issue-a"],
+            }
+        }
+        self.assertEqual(warning_baseline_issues(warnings, baseline), [])
+
 
 if __name__ == "__main__":
     unittest.main()
