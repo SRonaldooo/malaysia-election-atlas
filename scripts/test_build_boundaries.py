@@ -64,6 +64,35 @@ class BoundaryAuditTests(unittest.TestCase):
     def test_source_lock_rejects_unknown_schema(self):
         self.assertTrue(source_lock_issues({}, {"schemaVersion": 2, "assets": {}}))
 
+    def test_documented_legacy_join_normalizes_punctuation_only(self):
+        rows = [{"code": "NO. 7", "name": "KANGKONG BUKIT RAYA", "state": "Kedah"}]
+        features = [{
+            "properties": {
+                "code_dun": "N.11",
+                "dun": "N.11 Kangkong-Bukit Raya",
+                "state": "Kedah",
+            }
+        }]
+        check = audit_join(rows, features, "dun", 1959, "peninsular", "Kedah")
+        self.assertEqual(check["matchedRows"], 1)
+        self.assertEqual(check["documentedExactNameMatches"], 1)
+
+    def test_punctuation_normalized_name_join_still_rejects_ambiguous_results(self):
+        rows = [
+            {"code": "NO. 7", "name": "KANGKONG BUKIT RAYA", "state": "Kedah"},
+            {"code": "NO. 8", "name": "Kangkong-Bukit Raya", "state": "Kedah"},
+        ]
+        features = [{
+            "properties": {
+                "code_dun": "N.11",
+                "dun": "N.11 Kangkong-Bukit Raya",
+                "state": "Kedah",
+            }
+        }]
+        check = audit_join(rows, features, "dun", 1959, "peninsular", "Kedah")
+        self.assertEqual(check["matchedRows"], 0)
+        self.assertEqual(check["unmatchedRows"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

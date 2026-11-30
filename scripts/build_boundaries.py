@@ -82,8 +82,10 @@ def normalize_code(value: Any) -> str:
 
 
 def bare_seat_name(value: Any) -> str:
+    """Return a seat-name key; punctuation differences do not change word order."""
     text = str(value or "").strip()
     text = re.sub(r"^(?:NO\.?\s*\d+|[A-Z]\.?\s*\d+)\s*", "", text, flags=re.I)
+    text = re.sub(r"[^\w]+", " ", text, flags=re.UNICODE)
     return re.sub(r"\s+", " ", text).strip().upper()
 
 
@@ -278,23 +280,31 @@ def audit_join(
     matched_codes = 0
     matched_names = 0
     unmatched: list[dict[str, str]] = []
+    fallback_allowed = (
+        (kind == "parliament" and year == 1955)
+        or (kind == "dun" and year in {1959, 1964, 1969})
+        or (kind == "dun" and region == "sabah" and year in {1967, 1971})
+    )
     for row in rows:
         code = normalize_code(row.get("code"))
         matches = code_index.get(code, []) if code else []
-        if matches:
+        if len(matches) == 1:
             matched_codes += 1
             continue
         name = bare_seat_name(row.get("name"))
-        if (
-            (kind == "parliament" and year == 1955)
-            or (kind == "dun" and year in {1959, 1964, 1969})
-            or (kind == "dun" and region == "sabah" and year in {1967, 1971})
-        ):
-            if name and name_counts[name] == 1 and row_names[name] == 1:
-                matched_names += 1
-                continue
-        if len(unmatched) < 12:
-            unmatched.append({"code": str(row.get("code") or ""), "name": str(row.get("name") or "")})
+        if fallback_allowed and name and name_counts[name] == 1 and row_names[name] == 1:
+            matched_names += 1
+            continue
+        reason = (
+            "No unique punctuation-normalized name match under the documented fallback."
+            if fallback_allowed
+            else "No documented name fallback is enabled for this election year and boundary vintage."
+        )
+        unmatched.append({
+            "code": str(row.get("code") or ""),
+            "name": str(row.get("name") or ""),
+            "reason": reason,
+        })
 
     matched = matched_codes + matched_names
     return {
@@ -308,8 +318,9 @@ def audit_join(
         "directCodeMatches": matched_codes,
         "documentedExactNameMatches": matched_names,
         "unmatchedRows": len(rows) - matched,
+        "unmatchedSeats": unmatched,
+        "unmatchedExamples": unmatched[:12],
         "matchRate": round(matched / len(rows) * 100, 2) if rows else None,
-        "unmatchedExamples": unmatched,
     }
 
 
