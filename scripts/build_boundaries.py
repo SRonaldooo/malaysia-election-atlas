@@ -379,6 +379,33 @@ def audit_election_joins(
     return checks
 
 
+def source_lock_issues(assets: dict[str, dict[str, Any]], lock: dict[str, Any]) -> list[str]:
+    """Compare downloaded source files with the explicitly reviewed SHA-256 lock."""
+    if not isinstance(lock, dict) or lock.get("schemaVersion") != 1:
+        return ["data/boundaries/source-lock.json has an unsupported or missing schemaVersion"]
+    expected = lock.get("assets")
+    if not isinstance(expected, dict):
+        return ["data/boundaries/source-lock.json must contain an assets object"]
+
+    issues: list[str] = []
+    expected_keys, actual_keys = set(expected), set(assets)
+    for key in sorted(actual_keys - expected_keys):
+        issues.append(f"new boundary source asset is not pinned: {key}")
+    for key in sorted(expected_keys - actual_keys):
+        issues.append(f"pinned boundary source asset is missing: {key}")
+    for key in sorted(expected_keys & actual_keys):
+        pinned = expected[key]
+        if not isinstance(pinned, dict):
+            issues.append(f"invalid source-lock entry for {key}")
+            continue
+        actual = assets[key]
+        if pinned.get("sha256") != actual.get("sha256"):
+            issues.append(f"SHA-256 changed for {key}: expected {pinned.get('sha256')}, got {actual.get('sha256')}")
+        if pinned.get("featureCount") != actual.get("featureCount"):
+            issues.append(f"feature count changed for {key}: expected {pinned.get('featureCount')}, got {actual.get('featureCount')}")
+    return issues
+
+
 def main() -> int:
     temp_assets = BOUNDARIES / ".assets-build"
     old_assets = BOUNDARIES / ".assets-old"
@@ -414,6 +441,27 @@ def main() -> int:
                     print(f"  FAILED {task}: {error}", file=sys.stderr)
         if failures:
             raise RuntimeError(f"{len(failures)} of {len(tasks)} boundary assets failed validation")
+
+        lock_path = BOUNDARIES / "source-lock.json"
+        if "--update-lock" in sys.argv[1:]:
+            source_lock = {
+                "schemaVersion": 1,
+                "source": catalogue.get("source", "ElectionData.MY"),
+                "observedAt": time.strftime("%Y-%m-%d", time.gmtime()),
+                "assetCount": len(assets),
+                "assets": {
+                    key: {"sha256": item["sha256"], "featureCount": item["featureCount"], "bytes": item["bytes"]}
+                    for key, item in sorted(assets.items())
+                },
+            }
+            write_json(lock_path, source_lock)
+            print("UPDATED boundary source lock. Review the diff and join report before committing it.")
+        else:
+            source_lock = read_json(lock_path)
+            lock_issues = source_lock_issues(assets, source_lock)
+            if lock_issues:
+                raise ValueError("Boundary source lock failed: " + "; ".join(lock_issues[:8]))
+            print("Boundary source hashes and feature counts match the committed lock.")
 
         checks = audit_election_joins(catalogue, assets)
         write_summary = {

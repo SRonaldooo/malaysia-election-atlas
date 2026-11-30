@@ -52,6 +52,7 @@ Not every state held a DUN election in every federal general-election year. The 
 │   ├── build/                    # Generated JSON and validation report (git-ignored)
 │   ├── known-warnings.json       # CI warning-count regression ceilings
 │   ├── catalogue.json            # Upstream historical boundary vintages
+│   ├── source-lock.json          # Reviewed SHA-256 pins for all boundary source files
 │   ├── assets/                   # Generated, locally served TopoJSON snapshots (git-ignored)
 │   ├── assets-manifest.json      # Content hashes and filenames for snapshots (generated)
 │   └── build-report.json         # Feature and result-join audit (generated)
@@ -100,9 +101,9 @@ The original source files are preserved under `data/federal/source/`, `data/stat
 - State datasets: `data/build/states/{state-slug}/{year}.json`.
 - Audit summary: `data/build/validation-report.json`.
 
-The generated directory is intentionally git-ignored and recreated on every build. The pipeline does not rewrite, merge or estimate election results. It checks required source columns, required files, non-empty dataset coverage, duplicate constituency codes and arithmetic consistency where the source provides enough vote data. Audit warnings are compared with `data/known-warnings.json`: a new warning category or a count above its documented ceiling fails the build. The current ceilings were captured from the successful 29 November 2026 build (6 candidate-vote/valid-vote sum discrepancies and 10 recorded-majority discrepancies). These are count-based regression limits, not proof that each underlying discrepancy has been independently verified. The report retains warning examples; investigate them and lower the ceilings when source corrections reduce the counts. No source values are silently adjusted. Missing files, incompatible schemas, empty configured datasets, failed unit tests, a warning-baseline regression or a failed build stop deployment.
+The generated directory is intentionally git-ignored and recreated on every build. The pipeline does not rewrite, merge or estimate election results. It checks required source columns, required files, non-empty dataset coverage, duplicate constituency codes and arithmetic consistency where the source provides enough vote data. Audit warnings are compared with `data/known-warnings.json`: a new warning category or a count above its documented ceiling fails the build. The current ceilings were captured from the successful 29 November 2026 build (6 candidate-vote/valid-vote sum discrepancies and 10 recorded-majority discrepancies). These are count-based regression limits, not proof that each underlying discrepancy has been independently verified. The report retains warning examples; investigate them and lower the ceilings when source corrections reduce the counts. No source values are silently adjusted. Historical boundary inputs are separately pinned by SHA-256 and expected feature counts in `data/boundaries/source-lock.json`; an upstream map change stops deployment until it is reviewed and deliberately re-pinned. Missing files, incompatible schemas, empty configured datasets, failed unit tests, a warning-baseline regression or a failed build stop deployment.
 
-Run the build and tests before starting the local site.
+Run the build and tests before starting the local site. To intentionally refresh upstream boundary snapshots after reviewing the source changes, run `scripts/build_boundaries.py --update-lock`, inspect the updated `data/boundaries/source-lock.json` and `build-report.json`, then commit the reviewed lock changes. Normal builds never update the lock automatically.
 
 **Windows (PowerShell or Command Prompt):**
 ```powershell

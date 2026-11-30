@@ -1,6 +1,6 @@
 import unittest
 
-from build_boundaries import audit_join, normalize_code, validate_topology
+from build_boundaries import audit_join, normalize_code, source_lock_issues, validate_topology
 
 
 class BoundaryAuditTests(unittest.TestCase):
@@ -40,6 +40,29 @@ class BoundaryAuditTests(unittest.TestCase):
         check = audit_join(rows, features, "dun", 1967, "sabah", "Sabah")
         self.assertEqual(check["matchedRows"], 0)
         self.assertEqual(check["unmatchedRows"], 1)
+
+    def test_source_lock_accepts_exact_hashes_and_feature_counts(self):
+        current = {"map.topojson": {"sha256": "abc123", "featureCount": 10}}
+        lock = {"schemaVersion": 1, "assets": {"map.topojson": {"sha256": "abc123", "featureCount": 10}}}
+        self.assertEqual(source_lock_issues(current, lock), [])
+
+    def test_source_lock_rejects_changed_or_unpinned_assets(self):
+        current = {
+            "map.topojson": {"sha256": "new-hash", "featureCount": 11},
+            "new-map.topojson": {"sha256": "xyz", "featureCount": 2},
+        }
+        lock = {"schemaVersion": 1, "assets": {
+            "map.topojson": {"sha256": "old-hash", "featureCount": 10},
+            "retired.topojson": {"sha256": "gone", "featureCount": 5},
+        }}
+        issues = source_lock_issues(current, lock)
+        self.assertTrue(any("SHA-256 changed" in issue for issue in issues))
+        self.assertTrue(any("feature count changed" in issue for issue in issues))
+        self.assertTrue(any("not pinned" in issue for issue in issues))
+        self.assertTrue(any("is missing" in issue for issue in issues))
+
+    def test_source_lock_rejects_unknown_schema(self):
+        self.assertTrue(source_lock_issues({}, {"schemaVersion": 2, "assets": {}}))
 
 
 if __name__ == "__main__":
