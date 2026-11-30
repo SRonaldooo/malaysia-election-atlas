@@ -185,3 +185,10 @@ tbody tr{transition:background .12s ease}
 .audit-panel ul{margin:0;padding-left:17px}
 .audit-panel li+li{margin-top:3px}
 .audit-panel p{margin:7px 0 0;color:#c5b493;font-size:9px}
+
+.correction-badge{display:inline-grid;place-items:center;min-width:15px;height:15px;padding:0 3px;margin-left:5px;vertical-align:1px;border:1px solid #477a86;border-radius:4px;background:#1c343b;color:#a8dce3;font-size:9px;font-weight:900;line-height:1;cursor:help}
+.correction-panel{margin:10px 0;padding:10px 11px;border:1px solid #365f69;border-left:3px solid #5c9aa7;border-radius:8px;background:#1d2b30;color:#c7e2e5;font-size:10px;line-height:1.55}
+.correction-panel strong{display:block;margin-bottom:5px;color:#d8f0f2;font-size:10px}
+.correction-panel p{margin:5px 0;color:#c4dde0;font-size:9px}
+.correction-panel ul{margin:5px 0;padding-left:17px}
+.correction-panel a{color:#9dd1da;text-decoration:underline}

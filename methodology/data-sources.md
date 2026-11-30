@@ -68,3 +68,13 @@ Sarawak normalized historical results and predecessor-seat links are migrated fr
 ## Data quality statement
 
 Importing a source file is not the same as independently validating it. Coverage, turnout, candidate counts, party labels and winning majorities should be cross-checked against primary Election Commission publications or corroborated high-quality sources before a dataset is marked verified. Original party and coalition labels are retained where possible; political alignments should not be treated as constant across decades.
+
+
+## Non-destructive source corrections
+
+The Atlas preserves the imported CSV and migrated JSON source files exactly as received. A small number of later corrections are maintained in `data/source-corrections.json` and applied by `scripts/build_data.py` before the audit. Each entry has a stable ID, exact row/candidate selectors, expected old values, source references and an evidence level. The build fails closed if an expected value changes or a correction no longer uniquely matches. Corrected seat profiles expose the correction note and source links.
+
+Current overlays:
+
+- **Perak 1982, Gopeng/Guntong:** move the 731-vote Jaganathan a/l Narianasamy Independent candidacy from Gopeng to Guntong. This is supported by a seat-by-seat secondary archive cross-check and arithmetic reconciliation, but has not yet been independently verified against the original SPR gazette.
+- **Sarawak 2021, N.72 Lambir:** correct the majority from 5,562 to 5,790 under the official P.U. (B) 1/2022 corrigendum. The candidate totals in the preserved source already reflect the corrigendum.
