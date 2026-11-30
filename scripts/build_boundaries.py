@@ -288,6 +288,7 @@ def audit_join(
         if (
             (kind == "parliament" and year == 1955)
             or (kind == "dun" and year in {1959, 1964, 1969})
+            or (kind == "dun" and region == "sabah" and year in {1967, 1971})
         ):
             if name and name_counts[name] == 1 and row_names[name] == 1:
                 matched_names += 1

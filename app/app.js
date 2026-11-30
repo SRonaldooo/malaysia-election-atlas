@@ -168,7 +168,9 @@
     // 1959, 1964 and 1969 source files use legacy NO./S. seat identifiers.
     // The 1958/1968 boundary layers use N.xx. Match only exact, unique seat
     // names within the same state; never infer a result from the seat number.
-    if(![1959,1964,1969].includes(Number(state.stateSelectedYear)))return null;
+    const selectedYear=Number(state.stateSelectedYear);
+    const sabahLegacyNameJoin=canonicalState(state.currentState)==="SABAH"&&[1967,1971].includes(selectedYear);
+    if(![1959,1964,1969].includes(selectedYear)&&!sabahLegacyNameJoin)return null;
     const key=feature._atlasBoundarySeatName||normalizeMapName(bareMapSeatName(featureName(feature,"state")));
     if(!key||feature._atlasBoundarySeatNameUnique!==true)return null;
     const featureStateName=canonicalState(featureState(feature));
