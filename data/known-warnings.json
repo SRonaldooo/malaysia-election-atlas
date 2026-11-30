@@ -1,11 +1,33 @@
 {
   "schemaVersion": 1,
-  "observedAt": "2026-11-29",
-  "observedCommit": "5fd86cbac5ac513b74e45a5a5c059477c664a2c8",
-  "description": "Count-based regression ceilings captured from the last successful build before warning-baseline enforcement.",
+  "observedAt": "2026-11-30",
+  "observedCommit": "277284f6ed641d4edda9e46fec43856a09c601e1",
+  "description": "Count ceilings plus row-level SHA-256 fingerprints captured from the first full build with constituency audit flags. These records identify existing source-data discrepancies for regression tracking; they do not certify or independently approve the source values.",
   "warningLimits": {
     "candidate_votes_do_not_sum_to_valid_votes": 6,
     "recorded_majority_differs_from_candidate_votes": 10
   },
-  "policy": "A warning category not listed here, or a count above its ceiling, fails the data build. Lower counts are allowed. These ceilings are not row-level approvals and do not certify source data as correct; review validation-report.json and reduce ceilings when source data are corrected."
+  "policy": "A new warning category or a count above its ceiling fails the data build. When warningFingerprints is present, any new row-level fingerprint also fails even if the total count remains unchanged. Fewer warnings and removed fingerprints are allowed. These fingerprints track source discrepancies; they are not row-level approvals and do not certify source data as correct. Review each issue against its original source and remove resolved fingerprints while lowering the count ceiling after a correction.",
+  "warningFingerprints": {
+    "recorded_majority_differs_from_candidate_votes": [
+      "b33abac114ea5f06422a0af393498555b781e0745a75473672a494e726a09935",
+      "d8979cc74956397bbb386480bcb121135bb864d41a93c6a4dc5dcdd27d91d310",
+      "06523e22f0ef2584f61e0c9d5ae7f5f5381d0b874588f24281aa2f8cf33648fa",
+      "f562015aea199f7fb59e220aa779a5dc1357a4d78f0ec603ad088c3ef9bdb8c1",
+      "891cf1516eeafbb6a27c4bffb9bf739fa268eabca36d67a8854157a42d6ebc5a",
+      "e04f39dbc22ce3d0b775c4fd04d2fa41f7e7b9637cd5ed38be196c8d77405a30",
+      "4137c566766c00eaba0bddeb690e021212b9e8621243005bc1044977d2146024",
+      "96370f7d54e7910c6fb4729c959e48806cfb694d526142ae51524d710d5c487d",
+      "892c785ef4b0afeef772792742329c6e53afe409ae0894cdc9bad76d423519f9",
+      "f123469decf0b1df4226fc2d92ed618ea0aad6571048e07fcfeea6d610217b62"
+    ],
+    "candidate_votes_do_not_sum_to_valid_votes": [
+      "f16c621a150ce7e1b1e98312a85f9453c6466d2ec64948eea8a68faad136ae12",
+      "40ab99b1d5cd97cfc9fc477b8c1696e3b0a75f843c2a3491a6c296a4771782f9",
+      "41681f31eb5a27f24aff11913378fdd72111de8410feb1cb3cfca3027a0ff901",
+      "cf9d55b451ea4555c8a96a944a77613e7fb4ca966aa9549ee201b41c3a3544a7",
+      "57758a5288f6f037a5d6fed32df2727b32571eabe52763efae32482ec6dfcd07",
+      "ef185e8fe4aa491756ba9de997583aec6fdb2634e3e184d4f4689e775e2364af"
+    ]
+  }
 }

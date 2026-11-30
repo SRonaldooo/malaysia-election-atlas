@@ -511,6 +511,11 @@ def build() -> dict[str, Any]:
         "file": str(baseline_path.relative_to(ROOT)),
         "status": "failed" if issues else "passed",
         "warningLimits": baseline.get("warningLimits", {}),
+        "fingerprintCategories": len(baseline.get("warningFingerprints", {}))
+        if isinstance(baseline.get("warningFingerprints"), dict) else 0,
+        "fingerprintedIssues": sum(
+            len(values) for values in baseline.get("warningFingerprints", {}).values()
+        ) if isinstance(baseline.get("warningFingerprints"), dict) else 0,
     }
     write_json(BUILD / "validation-report.json", summary)
     if issues:
