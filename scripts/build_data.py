@@ -7,6 +7,7 @@ JSON remain untouched; generated files are disposable build artefacts.
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 import re
 import shutil
@@ -251,10 +252,18 @@ def read_csv_rows(path: Path, year: int, kind: str) -> list[dict[str, Any]]:
 
 
 def add_warning(
-    warnings: dict[str, dict[str, Any]], code: str, source: str, detail: str
+    warnings: dict[str, dict[str, Any]],
+    code: str,
+    source: str,
+    detail: str,
+    issue: dict[str, Any],
 ) -> None:
-    entry = warnings.setdefault(code, {"count": 0, "examples": []})
+    entry = warnings.setdefault(
+        code, {"count": 0, "examples": [], "issues": [], "fingerprints": []}
+    )
     entry["count"] += 1
+    entry["issues"].append(issue)
+    entry["fingerprints"].append(issue["fingerprint"])
     if len(entry["examples"]) < 8:
         entry["examples"].append({"source": source, "detail": detail})
 
@@ -263,12 +272,41 @@ def audit_rows(
     rows: list[dict[str, Any]], source: str, warnings: dict[str, dict[str, Any]]
 ) -> None:
     seen: set[str] = set()
-    for row in rows:
+    for row_index, row in enumerate(rows, start=1):
         code = str(row.get("code") or "").strip()
+        name = str(row.get("name") or "").strip()
+        row["auditFlags"] = []
+
+        def record_issue(category: str, detail: str, **values: Any) -> None:
+            identity = "\x1f".join((source, category, code, name))
+            fingerprint = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+            row["auditFlags"].append({"type": category, **values})
+            add_warning(
+                warnings,
+                category,
+                source,
+                detail,
+                {
+                    "fingerprint": fingerprint,
+                    "type": category,
+                    "source": source,
+                    "code": code,
+                    "name": name,
+                    "rowPosition": row_index,
+                    **values,
+                },
+            )
+
         if not code:
-            add_warning(warnings, "missing_constituency_code", source, str(row.get("name", "")))
+            record_issue(
+                "missing_constituency_code",
+                name or f"row {row_index} has no constituency code",
+            )
         elif code in seen:
-            add_warning(warnings, "duplicate_constituency_code", source, code)
+            record_issue(
+                "duplicate_constituency_code",
+                f"{code}: duplicate constituency code",
+            )
         seen.add(code)
 
         votes = [candidate.get("votes") for candidate in row.get("candidates", [])]
@@ -276,22 +314,25 @@ def audit_rows(
         if valid_votes is not None and votes and all(vote is not None for vote in votes):
             total = sum(votes)
             if total != valid_votes:
-                add_warning(
-                    warnings,
+                record_issue(
                     "candidate_votes_do_not_sum_to_valid_votes",
-                    source,
                     f"{code}: candidate sum {total}, source valid votes {valid_votes}",
+                    candidateVotesTotal=total,
+                    sourceValidVotes=valid_votes,
+                    difference=total - valid_votes,
                 )
+
         majority = row.get("majority")
         if majority is not None and len(votes) >= 2 and all(vote is not None for vote in votes):
             ordered = sorted(votes, reverse=True)
             calculated = ordered[0] - ordered[1]
             if calculated != majority:
-                add_warning(
-                    warnings,
+                record_issue(
                     "recorded_majority_differs_from_candidate_votes",
-                    source,
                     f"{code}: calculated {calculated}, source majority {majority}",
+                    calculatedMajority=calculated,
+                    sourceMajority=majority,
+                    difference=majority - calculated,
                 )
 
 
@@ -320,6 +361,25 @@ def warning_baseline_issues(
             issues.append(f"new warning category {code!r}: {count} occurrence(s)")
         elif isinstance(limits[code], int) and not isinstance(limits[code], bool) and count > limits[code]:
             issues.append(f"{code!r} increased from its ceiling of {limits[code]} to {count}")
+
+    # A populated fingerprint allowlist catches a new seat-level issue even
+    # when the aggregate warning count remains unchanged.
+    allowed_fingerprints = baseline.get("warningFingerprints")
+    if allowed_fingerprints is not None:
+        if not isinstance(allowed_fingerprints, dict):
+            issues.append("data/known-warnings.json warningFingerprints must be an object")
+        else:
+            for code, detail in sorted(warnings.items()):
+                current = set(detail.get("fingerprints", []))
+                allowed = allowed_fingerprints.get(code, [])
+                if not isinstance(allowed, list) or not all(isinstance(value, str) for value in allowed):
+                    issues.append(f"invalid fingerprint allowlist for {code!r}")
+                    continue
+                new_fingerprints = sorted(current - set(allowed))
+                if new_fingerprints:
+                    issues.append(
+                        f"{code!r} has {len(new_fingerprints)} new row-level warning fingerprint(s)"
+                    )
     return issues
 
 
@@ -426,6 +486,23 @@ def build() -> dict[str, Any]:
             )
             state_summary["datasets"] += 1
             state_summary["rows"] += len(rows)
+
+    all_issues = [
+        issue
+        for warning in warnings.values()
+        for issue in warning.get("issues", [])
+    ]
+    flagged_rows = {
+        (issue.get("source"), issue.get("code"), issue.get("name"))
+        for issue in all_issues
+    }
+    summary["audit"] = {
+        "issueCount": len(all_issues),
+        "rowsWithFlags": len(flagged_rows),
+        "flagCounts": {
+            code: detail["count"] for code, detail in sorted(warnings.items())
+        },
+    }
 
     baseline_path = ROOT / "data" / "known-warnings.json"
     baseline = read_json(baseline_path)

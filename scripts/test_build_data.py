@@ -76,6 +76,17 @@ class NormalizerTests(unittest.TestCase):
         audit_rows(rows, "fixture", warnings)
         self.assertEqual(warnings["candidate_votes_do_not_sum_to_valid_votes"]["count"], 1)
         self.assertEqual(warnings["recorded_majority_differs_from_candidate_votes"]["count"], 1)
+        self.assertEqual(
+            {flag["type"] for flag in rows[0]["auditFlags"]},
+            {
+                "candidate_votes_do_not_sum_to_valid_votes",
+                "recorded_majority_differs_from_candidate_votes",
+            },
+        )
+        vote_issue = warnings["candidate_votes_do_not_sum_to_valid_votes"]["issues"][0]
+        self.assertEqual(vote_issue["candidateVotesTotal"], 95)
+        self.assertEqual(vote_issue["sourceValidVotes"], 100)
+        self.assertEqual(len(vote_issue["fingerprint"]), 64)
 
     def test_warning_baseline_allows_known_counts_and_reductions(self):
         baseline = {
@@ -109,6 +120,36 @@ class NormalizerTests(unittest.TestCase):
         self.assertTrue(
             warning_baseline_issues({}, {"schemaVersion": 2, "warningLimits": {}})
         )
+
+    def test_clean_rows_receive_an_empty_audit_flag_array(self):
+        warnings = {}
+        rows = [{
+            "code": "N.1",
+            "name": "CLEAN",
+            "majority": 10,
+            "validVotes": 100,
+            "candidates": [{"votes": 55}, {"votes": 45}],
+        }]
+        audit_rows(rows, "fixture", warnings)
+        self.assertEqual(rows[0]["auditFlags"], [])
+        self.assertEqual(warnings, {})
+
+    def test_fingerprint_baseline_rejects_a_new_issue_at_unchanged_count(self):
+        baseline = {
+            "schemaVersion": 1,
+            "warningLimits": {"candidate_votes_do_not_sum_to_valid_votes": 1},
+            "warningFingerprints": {
+                "candidate_votes_do_not_sum_to_valid_votes": ["previous-seat-hash"]
+            },
+        }
+        warnings = {
+            "candidate_votes_do_not_sum_to_valid_votes": {
+                "count": 1,
+                "fingerprints": ["different-seat-hash"],
+            }
+        }
+        issues = warning_baseline_issues(warnings, baseline)
+        self.assertTrue(any("new row-level warning fingerprint" in issue for issue in issues))
 
 
 if __name__ == "__main__":
