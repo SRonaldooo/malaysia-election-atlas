@@ -18,6 +18,32 @@
   const STATES = ["Perlis","Kedah","Kelantan","Terengganu","Pulau Pinang","Perak","Selangor","Negeri Sembilan","Melaka","Johor","Pahang","Sabah","Sarawak"];
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
   function fmt(value){return value==null?"—":Number(value).toLocaleString("en-MY",{maximumFractionDigits:2});}
+  function auditMessages(row){
+    const flags=Array.isArray(row&&row.auditFlags)?row.auditFlags:[];
+    return flags.map(flag=>{
+      if(flag.type==="candidate_votes_do_not_sum_to_valid_votes"){
+        return "Candidate votes total "+fmt(flag.candidateVotesTotal)+"; the source records "+fmt(flag.sourceValidVotes)+" valid votes (difference "+fmt(flag.difference)+").";
+      }
+      if(flag.type==="recorded_majority_differs_from_candidate_votes"){
+        return "Candidate votes imply a majority of "+fmt(flag.calculatedMajority)+"; the source records "+fmt(flag.sourceMajority)+" (difference "+fmt(flag.difference)+").";
+      }
+      if(flag.type==="duplicate_constituency_code")return "This source contains a duplicate constituency code.";
+      if(flag.type==="missing_constituency_code")return "The source row has no constituency code.";
+      return "A source-data audit flag is attached to this constituency.";
+    });
+  }
+  function auditBadge(row){
+    const messages=auditMessages(row);
+    if(!messages.length)return "";
+    return '<span class="audit-badge" role="img" aria-label="Source-data audit flag" title="'+esc(messages.join(" "))+'">!</span>';
+  }
+  function auditPanel(row){
+    const messages=auditMessages(row);
+    if(!messages.length)return "";
+    return '<aside class="audit-panel" role="note"><strong>Source-data audit</strong><ul>'+
+      messages.map(message=>'<li>'+esc(message)+'</li>').join("")+
+      '</ul><p>These values are shown as supplied by the source. The Atlas does not silently correct arithmetic discrepancies; consult the cited source before drawing conclusions.</p></aside>';
+  }
   function candidateVoteShare(candidate,row){
     if(!candidate||candidate.votes==null||!row||row.validVotes==null)return null;
     const votes=Number(candidate.votes),validVotes=Number(row.validVotes);
@@ -144,7 +170,9 @@
   function stateMapCompatible(year){return !!mapState.stateVintage&&!mapState.stateVintage.proxy;}
   function federalMapCompatible(){return mapState.federalVintages.some(v=>!v.proxy);}
   function normalizeMapName(value){
-    return String(value||"").trim().replace(/[ ]+/g," ").toUpperCase();
+    return String(value||"").trim().toUpperCase()
+      .replace(/[^\p{L}\p{N}]+/gu," ")
+      .replace(/\s+/g," ").trim();
   }
   function bareMapSeatName(value){
     return String(value||"").replace(/^[A-Z][.]?[ ]*[0-9]+[ ]*/i,"").trim();
@@ -527,8 +555,9 @@
     const query=$("federalSearch").value.trim().toLowerCase();
     const filtered=state.rows.filter(r=>[r.code,r.name,r.state,r.winner,r.group,r.winnerParty,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
     const visible=filtered.slice(0,500);
-    $("federalRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.selectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span></td><td class="muted-cell">'+esc(r.state||"—")+'</td><td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="7" class="empty-cell">No constituencies match your search.</td></tr>';
-    $("federalFootnote").textContent="Showing "+visible.length+" of "+filtered.length+" matching source-seat records. Winner vote share = winning-candidate votes ÷ source-reported valid votes; unavailable figures are shown as —.";
+    $("federalRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.selectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span>'+auditBadge(r)+'</td><td class="muted-cell">'+esc(r.state||"—")+'</td><td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="7" class="empty-cell">No constituencies match your search.</td></tr>';
+    const flaggedRows=filtered.filter(row=>auditMessages(row).length).length;
+    $("federalFootnote").textContent="Showing "+visible.length+" of "+filtered.length+" matching source-seat records. Winner vote share = winning-candidate votes ÷ source-reported valid votes; unavailable figures are shown as —. "+flaggedRows+" matching rows carry source-data audit flags (marked !).";
     $("federalRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.selectedCode=tr.dataset.code;renderRows();renderDetail();focusFederalFeature(state.selectedCode);syncUrlState();}));
   }
   function renderDetail(){
@@ -536,7 +565,7 @@
     if(!row){$("federalDetail").innerHTML='<p class="muted">Choose a constituency row to inspect its candidates.</p>';return;}
     const candidates=row.candidates.slice().sort((a,b)=>(b.votes||-1)-(a.votes||-1));
     $("federalDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">'+(row.winnerParty==="Independent"||row.winnerParty==="Direct (no party)"?"Winner category: ":"Individual winning party: ")+ ''+esc(row.winnerParty)+'</div>':"")+
-      '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+
+      '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+auditPanel(row)+
       (row.uncontested?'<p class="muted">Source marks this constituency as uncontested.</p>':"")+'<div class="candidate-list"><div class="eyebrow">Candidates recorded in source · votes and vote share</div>'+
       (candidates.length?renderCandidateRows(row,candidates):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'<p class="candidate-share-note">Vote share = candidate votes ÷ source-reported valid votes. A dash means the required figures are unavailable; source discrepancies may mean shares do not total 100%.</p></div>';
   }
@@ -574,8 +603,9 @@
     const query=$("stateSearch").value.trim().toLowerCase();
     const filtered=state.stateRows.filter(r=>[r.code,r.name,r.parentCode,r.parentName,r.state,r.winner,r.group,r.winnerParty,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
     const visible=filtered.slice(0,500);
-    $("stateRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.stateSelectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span></td><td class="muted-cell">'+esc(r.parentCode?(r.parentCode+" "+r.parentName):"—")+'</td><td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="7" class="empty-cell">No DUN results are recorded for this state and election in the selected source file.</td></tr>';
-    $("stateFootnote").textContent="Showing "+visible.length+" of "+filtered.length+" original source-seat records. Winner vote share = winning-candidate votes ÷ source-reported valid votes; unavailable figures are shown as —.";
+    $("stateRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.stateSelectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span>'+auditBadge(r)+'</td><td class="muted-cell">'+esc(r.parentCode?(r.parentCode+" "+r.parentName):"—")+'</td><td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="7" class="empty-cell">No DUN results are recorded for this state and election in the selected source file.</td></tr>';
+    const flaggedRows=filtered.filter(row=>auditMessages(row).length).length;
+    $("stateFootnote").textContent="Showing "+visible.length+" of "+filtered.length+" original source-seat records. Winner vote share = winning-candidate votes ÷ source-reported valid votes; unavailable figures are shown as —. "+flaggedRows+" matching rows carry source-data audit flags (marked !).";
     $("stateRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.stateSelectedCode=tr.dataset.code;renderStateRows();renderStateDetail();focusStateFeature(state.stateSelectedCode);syncUrlState();}));
   }
   function renderStateDetail(){
@@ -583,7 +613,7 @@
     if(!row){$("stateDetail").innerHTML='<p class="muted">Choose a DUN row to inspect its candidates.</p>';return;}
     const candidates=row.candidates.slice().sort((a,b)=>(b.votes||-1)-(a.votes||-1));
     $("stateDetail").innerHTML='<div class="detail-title">'+esc(row.name)+'</div><div class="detail-sub">'+esc(row.code)+' · '+esc(row.state||"State not recorded")+'</div>'+partyDisplay(row)+(row.winnerParty?'<div class="detail-sub">'+(row.winnerParty==="Independent"||row.winnerParty==="Direct (no party)"?"Winner category: ":"Individual winning party: ")+ ''+esc(row.winnerParty)+'</div>':"")+
-      '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+
+      '<div class="detail-stats"><div class="detail-stat"><b>'+esc(fmt(row.majority))+'</b><small>Winning majority</small></div><div class="detail-stat"><b>'+(row.turnout==null?"—":esc(row.turnout.toFixed(2)+"%"))+'</b><small>Turnout</small></div><div class="detail-stat"><b>'+esc(fmt(row.electorate))+'</b><small>Electorate</small></div><div class="detail-stat"><b>'+esc(fmt(row.validVotes))+'</b><small>Valid votes</small></div></div>'+auditPanel(row)+
       (row.uncontested?'<p class="muted">Source marks this constituency as uncontested.</p>':"")+
       '<div class="candidate-list"><div class="eyebrow">Candidates recorded in source · votes and vote share</div>'+
       (candidates.length?renderCandidateRows(row,candidates):'<p class="muted">Candidate-level rows are not available in this file format.</p>')+'<p class="candidate-share-note">Vote share = candidate votes ÷ source-reported valid votes. A dash means the required figures are unavailable; source discrepancies may mean shares do not total 100%.</p></div>';

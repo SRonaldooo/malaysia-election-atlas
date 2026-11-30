@@ -178,3 +178,10 @@ tbody tr{transition:background .12s ease}
 .tally-group-head b{color:#a9cfff;font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tally-party-row{padding-left:9px}
 .tally-party-row .party-name{font-size:10px;color:#bacbdd}
+
+.audit-badge{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:6px;vertical-align:1px;border:1px solid #8d7044;border-radius:50%;background:#332a1d;color:#efcc91;font-size:10px;font-weight:900;line-height:1;cursor:help}
+.audit-panel{margin:10px 0;padding:10px 11px;border:1px solid #665235;border-left:3px solid #b98c45;border-radius:8px;background:#292419;color:#ead7b4;font-size:10px;line-height:1.55}
+.audit-panel strong{display:block;margin-bottom:4px;color:#f1dfbd;font-size:10px}
+.audit-panel ul{margin:0;padding-left:17px}
+.audit-panel li+li{margin-top:3px}
+.audit-panel p{margin:7px 0 0;color:#c5b493;font-size:9px}
