@@ -4,7 +4,7 @@ const {featureCollection}=require("../app/topojson.js");
 const topology={
   type:"Topology",
   transform:{scale:[1,1],translate:[0,0]},
-  arcs:[[[0,0],[2,0],[0,2],[-2,0],[0,-2]],[[10,0],[2,0]],[[12,0],[0,2]]],
+  arcs:[[[0,0],[2,0],[0,2],[-2,0],[0,-2]],[[10,0],[2,0]],[[12,2],[0,-2]]],
   objects:{seats:{type:"GeometryCollection",geometries:[
     {type:"Polygon",arcs:[[0]],properties:{code_dun:"N.01",state:"Perlis"}},
     {type:"LineString",arcs:[1,~2],properties:{kind:"test"}}
