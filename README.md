@@ -157,6 +157,13 @@ For local development, first run the build and test commands above, then start t
 5. Import federal and state by-elections and add candidate histories, electoral swing and margin analysis where geography is comparable.
 6. Add automated schema, coverage, majority and source-total checks.
 
+## Contributing, citation and data reuse
+
+- **Contribute:** see [CONTRIBUTING.md](CONTRIBUTING.md) for the data-integrity rules, local test commands and the reviewed boundary-update procedure.
+- **Cite:** the repository includes [CITATION.cff](CITATION.cff) metadata for software citation.
+- **Data reuse:** read [DATA_LICENSE.md](DATA_LICENSE.md) before redistributing or commercially reusing imported election data. The application licence does not automatically apply to third-party datasets.
+- **Report issues:** use the GitHub issue templates to report an application bug or propose a source-backed data correction.
+
 ## Licence
 
 The top-level application code is MIT-licensed. Imported datasets retain the licences and attribution requirements of their original sources; do not assume the MIT licence applies to third-party data.
