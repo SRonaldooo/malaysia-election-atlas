@@ -1,6 +1,7 @@
 import unittest
 
 from build_data import (
+    apply_source_corrections,
     audit_rows,
     canonical_state,
     parse_csv_text,
@@ -166,6 +167,117 @@ class NormalizerTests(unittest.TestCase):
             }
         }
         self.assertEqual(warning_baseline_issues(warnings, baseline), [])
+
+    def test_candidate_party_uses_source_descriptor_and_preserves_coalition(self):
+        source = (
+            "UNIQUE CODE,STATE,STATE CONSTITUENCY CODE,STATE CONSTITUENCY NAME,"
+            "WINNING PARTY,TOTAL VALID VOTES,BN,BN CANDIDATE,BN VOTE,"
+            "OTHER PARTY (1),OTHER PARTY (1) CANDIDATE,OTHER PARTY (1) VOTE,"
+            "INDEPENDENT (1),INDEPENDENT (1) CANDIDATE,INDEPENDENT (1) VOTE\n"
+            "P.1_N.1,PERAK,N.1,TEST,BN - MCA,180,MCA,WINNER,100,"
+            "PEKEMAS,OPPONENT,50,INDEPENDENT - TABLE,THIRD,30\n"
+        )
+        rows = parse_csv_text(source, 1982, "state")
+        self.assertEqual(rows[0]["winnerCandidate"], "WINNER")
+        self.assertEqual(rows[0]["winnerParty"], "MCA")
+        self.assertEqual(rows[0]["candidates"][0]["party"], "MCA")
+        self.assertEqual(rows[0]["candidates"][0]["coalition"], "BN")
+        self.assertEqual(rows[0]["candidates"][1]["party"], "PEKEMAS")
+        self.assertEqual(rows[0]["candidates"][2]["party"], "Independent")
+        self.assertEqual(rows[0]["candidates"][2]["sourcePartyLabel"], "INDEPENDENT - TABLE")
+
+    def test_candidate_parser_handles_numbered_independent_header_when_label_missing(self):
+        source = (
+            "UNIQUE CODE,STATE,STATE CONSTITUENCY CODE,STATE CONSTITUENCY NAME,"
+            "WINNING PARTY,TOTAL VALID VOTES,INDEPENDENT (1),"
+            "INDEPENDENT (1) CANDIDATE,INDEPENDENT (1) VOTE\n"
+            "N.1,PERAK,N.1,TEST,INDEPENDENT - TABLE,10,,CANDIDATE,10\n"
+        )
+        rows = parse_csv_text(source, 1982, "state")
+        self.assertEqual(rows[0]["candidates"][0]["party"], "Independent")
+        self.assertEqual(rows[0]["winnerCandidate"], "CANDIDATE")
+
+    def test_source_corrections_move_candidate_with_value_guards(self):
+        rows = [
+            {"code": "N.20", "name": "GOPENG", "validVotes": 21339, "candidates": [
+                {"name": "WINNER", "party": "MCA", "votes": 12018},
+                {"name": "RUNNER", "party": "DAP", "votes": 8637},
+                {"name": "PAS CANDIDATE", "party": "PAS", "votes": 684},
+                {"name": "JAGANATHAN A/L NARIANASAMY", "party": "Independent", "votes": 731},
+            ]},
+            {"code": "N.21", "name": "GUNTONG", "validVotes": 26412, "candidates": [
+                {"name": "CHIN", "party": "MCA", "votes": 16098},
+                {"name": "POON", "party": "DAP", "votes": 9583},
+            ]},
+        ]
+        correction = {
+            "id": "test-move",
+            "type": "move_candidate",
+            "state": "Perak",
+            "year": 1982,
+            "from": {"code": "N.20", "name": "GOPENG"},
+            "to": {"code": "N.21", "name": "GUNTONG"},
+            "candidate": {"name": "JAGANATHAN A/L NARIANASAMY", "votes": 731, "party": "Independent"},
+            "expectedSourceValidVotes": 21339,
+            "expectedTargetValidVotes": 26412,
+            "evidenceLevel": "test",
+            "description": "test",
+            "sources": [],
+        }
+        applied = apply_source_corrections(rows, "Perak", 1982, [correction])
+        self.assertEqual(len(applied), 1)
+        self.assertEqual(sum(c["votes"] for c in rows[0]["candidates"]), 21339)
+        self.assertEqual(sum(c["votes"] for c in rows[1]["candidates"]), 26412)
+        self.assertTrue(rows[0]["correctionNotes"])
+        self.assertTrue(rows[1]["correctionNotes"])
+
+    def test_source_corrections_fail_closed_when_candidate_or_guard_changes(self):
+        rows = [
+            {"code": "N.20", "name": "GOPENG", "validVotes": 21339, "candidates": []},
+            {"code": "N.21", "name": "GUNTONG", "validVotes": 26412, "candidates": []},
+        ]
+        correction = {
+            "id": "test-move",
+            "type": "move_candidate",
+            "state": "Perak",
+            "year": 1982,
+            "from": {"code": "N.20", "name": "GOPENG"},
+            "to": {"code": "N.21", "name": "GUNTONG"},
+            "candidate": {"name": "MISSING", "votes": 731, "party": "Independent"},
+            "expectedSourceValidVotes": 21339,
+            "expectedTargetValidVotes": 26412,
+            "evidenceLevel": "test",
+            "description": "test",
+            "sources": [],
+        }
+        with self.assertRaisesRegex(ValueError, "expected one source candidate"):
+            apply_source_corrections(rows, "Perak", 1982, [correction])
+        rows[0]["validVotes"] = 999
+        with self.assertRaisesRegex(ValueError, "source valid-vote guard failed"):
+            apply_source_corrections(rows, "Perak", 1982, [correction])
+
+    def test_field_override_requires_the_expected_old_value(self):
+        rows = [{"code": "N. 72", "name": "LAMBIR", "majority": 5562}]
+        correction = {
+            "id": "test-majority",
+            "type": "field_override",
+            "state": "Sarawak",
+            "year": 2021,
+            "row": {"code": "N. 72", "name": "LAMBIR"},
+            "field": "majority",
+            "expectedValue": 5562,
+            "replacementValue": 5790,
+            "evidenceLevel": "test",
+            "description": "test",
+            "sources": [],
+        }
+        applied = apply_source_corrections(rows, "Sarawak", 2021, [correction])
+        self.assertEqual(rows[0]["majority"], 5790)
+        self.assertEqual(applied[0]["affectedSeats"][0]["name"], "LAMBIR")
+        rows[0]["majority"] = 5000
+        with self.assertRaisesRegex(ValueError, "value guard failed"):
+            apply_source_corrections(rows, "Sarawak", 2021, [correction])
+
 
 
 if __name__ == "__main__":

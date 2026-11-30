@@ -100,7 +100,7 @@ def normalize_party_name(value: str) -> str:
         return "Not recorded"
     if text.upper() == "DIRECT":
         return "Direct (no party)"
-    if re.match(r"^(INDEPENDENT|BEBAS)(?:\s*-.*)?$", text, re.I):
+    if re.match(r"^(INDEPENDENT|BEBAS)(?:\s*\(\d+\))?(?:\s*-.*)?$", text, re.I):
         return "Independent"
     return text
 
@@ -189,26 +189,61 @@ def parse_csv_text(text: str, year: int, kind: str) -> list[dict[str, Any]]:
             continue
         winner = cell(raw, winner_header)
         candidates: list[dict[str, Any]] = []
+        coalition_labels = {"BN", "ALLIANCE", "GPS", "GRS", "PH", "PN", "PR", "SABAH ALLIANCE"}
         for candidate_header in candidate_headers:
             candidate_name = cell(raw, candidate_header)
             if not candidate_name:
                 continue
-            party = re.sub(r" CANDIDATE(?: NAME)?$", "", candidate_header, flags=re.I).strip()
-            party_key = header_key(party)
+            header_group = re.sub(
+                r" CANDIDATE(?: NAME)?$", "", candidate_header, flags=re.I
+            ).strip()
+            party_key = header_key(header_group)
             vote_header = normalized_headers.get(party_key + " VOTE")
             if vote_header is None:
                 vote_header = normalized_headers.get(party_key + " CANDIDATE VOTE")
-            candidates.append(
-                {
-                    "name": candidate_name,
-                    "party": party,
-                    "votes": number(cell(raw, vote_header)),
-                }
-            )
+
+            party_header = find_header(headers, (header_group,))
+            source_party_label = cell(raw, party_header)
+            coalition: str | None = None
+            if re.match(r"^(INDEPENDENT|BEBAS)(?:\s*\(\d+\))?$", header_group, re.I):
+                party = "Independent"
+            elif source_party_label:
+                label = source_party_label.strip()
+                prefixed_coalition = re.match(
+                    r"^(BN|ALLIANCE|GPS|GRS|PH|PN|PR)\s*-\s*(.+)$",
+                    label,
+                    re.I,
+                )
+                if prefixed_coalition:
+                    coalition = prefixed_coalition.group(1).upper()
+                    label = prefixed_coalition.group(2).strip()
+                elif header_group.upper() in coalition_labels:
+                    coalition = header_group.upper()
+                party = normalize_party_name(label)
+            elif header_group.upper() in coalition_labels:
+                party = "Not recorded"
+                coalition = header_group.upper()
+            else:
+                party = normalize_party_name(header_group)
+
+            candidate = {
+                "name": candidate_name,
+                "party": party,
+                "votes": number(cell(raw, vote_header)),
+            }
+            if coalition:
+                candidate["coalition"] = coalition
+            if source_party_label:
+                candidate["sourcePartyLabel"] = source_party_label
+            candidates.append(candidate)
 
         winning_group = group_party(winner).upper()
         winner_candidate = next(
-            (candidate for candidate in candidates if candidate["party"].upper() == winning_group),
+            (
+                candidate for candidate in candidates
+                if candidate["party"].upper() == winning_group
+                or str(candidate.get("coalition", "")).upper() == winning_group
+            ),
             None,
         )
         if not winner_candidate and candidates:
@@ -336,6 +371,137 @@ def audit_rows(
                 )
 
 
+
+def _correction_row(rows: list[dict[str, Any]], selector: dict[str, Any], label: str) -> dict[str, Any]:
+    code = str(selector.get("code", "")).strip().upper()
+    name = re.sub(r"\s+", " ", str(selector.get("name", "")).strip()).upper()
+    matches = [
+        row for row in rows
+        if str(row.get("code", "")).strip().upper() == code
+        and re.sub(r"\s+", " ", str(row.get("name", "")).strip()).upper() == name
+    ]
+    if len(matches) != 1:
+        raise ValueError(
+            f"Source correction {label}: expected one row for {code} {name}, found {len(matches)}"
+        )
+    return matches[0]
+
+
+def apply_source_corrections(
+    rows: list[dict[str, Any]],
+    state_name: str,
+    year: int,
+    corrections: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Apply documented, value-guarded overlays without editing preserved source files."""
+    applied: list[dict[str, Any]] = []
+    for correction in corrections:
+        if canonical_state(str(correction.get("state", ""))) != canonical_state(state_name):
+            continue
+        if int(correction.get("year", -1)) != int(year):
+            continue
+
+        correction_id = str(correction.get("id", "")).strip()
+        if not correction_id:
+            raise ValueError("Every source correction requires a stable id")
+        note = {
+            "id": correction_id,
+            "evidenceLevel": correction.get("evidenceLevel", "unverified"),
+            "description": correction.get("description", ""),
+            "sources": correction.get("sources", []),
+        }
+        correction_type = correction.get("type")
+
+        if correction_type == "move_candidate":
+            source_row = _correction_row(rows, correction["from"], correction_id + " source")
+            target_row = _correction_row(rows, correction["to"], correction_id + " target")
+            expected_source_valid = correction.get("expectedSourceValidVotes")
+            expected_target_valid = correction.get("expectedTargetValidVotes")
+            if source_row.get("validVotes") != expected_source_valid:
+                raise ValueError(
+                    f"Source correction {correction_id}: source valid-vote guard failed "
+                    f"({source_row.get('validVotes')} != {expected_source_valid})"
+                )
+            if target_row.get("validVotes") != expected_target_valid:
+                raise ValueError(
+                    f"Source correction {correction_id}: target valid-vote guard failed "
+                    f"({target_row.get('validVotes')} != {expected_target_valid})"
+                )
+
+            candidate_spec = correction["candidate"]
+            candidate_name = re.sub(
+                r"\s+", " ", str(candidate_spec.get("name", "")).strip()
+            ).upper()
+            candidate_votes = candidate_spec.get("votes")
+            candidate_party = normalize_party_name(str(candidate_spec.get("party", "")))
+            candidate_matches = [
+                (index, candidate)
+                for index, candidate in enumerate(source_row.get("candidates", []))
+                if re.sub(r"\s+", " ", str(candidate.get("name", "")).strip()).upper()
+                    == candidate_name
+                and candidate.get("votes") == candidate_votes
+                and normalize_party_name(str(candidate.get("party", ""))) == candidate_party
+            ]
+            if len(candidate_matches) != 1:
+                raise ValueError(
+                    f"Source correction {correction_id}: expected one source candidate "
+                    f"{candidate_name} with {candidate_votes} votes, found {len(candidate_matches)}"
+                )
+            if any(
+                re.sub(r"\s+", " ", str(candidate.get("name", "")).strip()).upper()
+                == candidate_name
+                for candidate in target_row.get("candidates", [])
+            ):
+                raise ValueError(
+                    f"Source correction {correction_id}: candidate already exists in target seat"
+                )
+
+            candidate_index, _candidate = candidate_matches[0]
+            moved_candidate = source_row["candidates"].pop(candidate_index)
+            target_row.setdefault("candidates", []).append(moved_candidate)
+            source_row.setdefault("correctionNotes", []).append(note)
+            target_row.setdefault("correctionNotes", []).append(note)
+            affected_seats = [
+                {"code": source_row["code"], "name": source_row["name"]},
+                {"code": target_row["code"], "name": target_row["name"]},
+            ]
+
+        elif correction_type == "field_override":
+            row = _correction_row(rows, correction["row"], correction_id + " row")
+            field = str(correction.get("field", "")).strip()
+            expected = correction.get("expectedValue")
+            replacement = correction.get("replacementValue")
+            if not field or field not in row:
+                raise ValueError(f"Source correction {correction_id}: field {field!r} is missing")
+            if row[field] != expected:
+                raise ValueError(
+                    f"Source correction {correction_id}: value guard failed for {field} "
+                    f"({row[field]!r} != {expected!r})"
+                )
+            row[field] = replacement
+            row.setdefault("correctionNotes", []).append(note)
+            affected_seats = [{"code": row["code"], "name": row["name"]}]
+
+        else:
+            raise ValueError(
+                f"Source correction {correction_id}: unsupported type {correction_type!r}"
+            )
+
+        applied.append({
+            "id": correction_id,
+            "type": correction_type,
+            "state": state_name,
+            "year": year,
+            "evidenceLevel": note["evidenceLevel"],
+            "description": note["description"],
+            "sources": note["sources"],
+            "affectedSeats": affected_seats,
+            "rawSourcePreserved": True,
+        })
+    return applied
+
+
+
 def warning_baseline_issues(
     warnings: dict[str, dict[str, Any]], baseline: dict[str, Any]
 ) -> list[str]:
@@ -387,6 +553,14 @@ def build() -> dict[str, Any]:
     warnings: dict[str, dict[str, Any]] = {}
     federal_catalogue = read_json(ROOT / "data" / "federal" / "elections.json")
     state_manifest = read_json(ROOT / "data" / "states" / "manifest.json")
+    correction_document = read_json(ROOT / "data" / "source-corrections.json")
+    if correction_document.get("schemaVersion") != 1 or not isinstance(correction_document.get("corrections"), list):
+        raise ValueError("data/source-corrections.json has an unsupported schema or missing corrections list")
+    correction_specs = correction_document["corrections"]
+    correction_ids = [str(item.get("id", "")).strip() for item in correction_specs]
+    if not all(correction_ids) or len(set(correction_ids)) != len(correction_ids):
+        raise ValueError("Source correction ids must be non-empty and unique")
+    applied_corrections: list[dict[str, Any]] = []
 
     # Remove stale files if a dataset has been retired from a manifest.
     if BUILD.exists():
@@ -464,6 +638,9 @@ def build() -> dict[str, Any]:
 
             if not rows:
                 raise ValueError(f"{state_name} {year}: source produced no rows for the selected state")
+            applied_corrections.extend(
+                apply_source_corrections(rows, state_name, year, correction_specs)
+            )
             audit_rows(rows, source_label, warnings)
             output = BUILD / "states" / state_slug / f"{year}.json"
             write_json(
@@ -487,6 +664,14 @@ def build() -> dict[str, Any]:
             state_summary["datasets"] += 1
             state_summary["rows"] += len(rows)
 
+    applied_ids = {item["id"] for item in applied_corrections}
+    missing_corrections = sorted(set(correction_ids) - applied_ids)
+    if missing_corrections:
+        raise ValueError(
+            "Source corrections were not applied to exactly one configured dataset: "
+            + ", ".join(missing_corrections)
+        )
+
     all_issues = [
         issue
         for warning in warnings.values()
@@ -495,6 +680,12 @@ def build() -> dict[str, Any]:
     flagged_rows = {
         (issue.get("source"), issue.get("code"), issue.get("name"))
         for issue in all_issues
+    }
+    summary["sourceCorrections"] = {
+        "file": "data/source-corrections.json",
+        "appliedCount": len(applied_corrections),
+        "applied": applied_corrections,
+        "rawSourceFilesModified": False,
     }
     summary["audit"] = {
         "issueCount": len(all_issues),

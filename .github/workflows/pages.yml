@@ -51,6 +51,7 @@ jobs:
           cp index.html README.md LICENSE sitemap.xml google81b043df1321153a.html .nojekyll _site/
           cp -R app methodology states _site/
           cp data/federal/elections.json _site/data/federal/
+          cp data/source-corrections.json _site/data/
           cp data/states/manifest.json _site/data/states/
           cp data/boundaries/catalogue.json data/boundaries/source-lock.json data/boundaries/assets-manifest.json data/boundaries/build-report.json _site/data/boundaries/
           cp -R data/boundaries/assets _site/data/boundaries/
