@@ -5,6 +5,15 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
+const axeSource = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
+
+// Fails on serious/critical WCAG violations (axe-core) for the page as currently rendered.
+async function axeCheck(page, label) {
+  await page.evaluate(axeSource);
+  const result = await page.evaluate(() => axe.run({ resultTypes: ["violations"] }));
+  const bad = result.violations.filter(v => v.impact === "serious" || v.impact === "critical");
+  check(bad.length === 0, label + ": no serious accessibility violations" + (bad.length ? " — " + bad.map(v => v.id + " x" + v.nodes.length).join(", ") : ""));
+}
 
 const root = path.resolve(process.argv[2] || path.join(__dirname, ".."));
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".topojson": "application/json", ".md": "text/plain" };
@@ -23,7 +32,7 @@ const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if
 (async () => {
   await new Promise(r => server.listen(0, "127.0.0.1", r));
   const base = "http://127.0.0.1:" + server.address().port + "/";
-  const browser = await chromium.launch({ args: ["--no-sandbox"] });
+  const browser = await chromium.launch({ args: ["--no-sandbox"], executablePath: process.env.CHROMIUM_PATH || undefined });
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push("pageerror: " + e.message));
@@ -53,6 +62,8 @@ const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if
   await page.locator("#federalRows tr").first().focus();
   await page.keyboard.press("Enter");
   check(await page.locator("#federalDetail").evaluate(el => el.textContent.trim().length > 20), "keyboard Enter opens a constituency profile");
+
+  await axeCheck(page, "Federal view");
 
   console.log("State mode");
   await page.click("#stateMode");
@@ -96,6 +107,10 @@ const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if
   await sarawak.waitForFunction(() => /82 \/ 82 boundaries loaded/.test(document.getElementById("mapStatus").textContent), null, { timeout: 30000 });
   check(true, "Sarawak atlas loads all 82 local boundaries");
   check(sarawakErrors.length === 0, "Sarawak atlas: no page errors or third-party requests" + (sarawakErrors.length ? ": " + sarawakErrors.slice(0, 3).join(" | ") : ""));
+
+  await axeCheck(page, "State view");
+  await axeCheck(sabah, "Sabah atlas");
+  await axeCheck(sarawak, "Sarawak atlas");
 
   const real = errors.filter(e => !ignorable(e));
   check(real.length === 0, "no page errors or unexpected requests" + (real.length ? ": " + real.slice(0, 3).join(" | ") : ""));

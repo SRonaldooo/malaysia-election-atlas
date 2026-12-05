@@ -23,7 +23,7 @@ The core data tools use the Python standard library. The browser application is 
 4. Run: node --check app/topojson.js
 5. Run: node --check app/app.js
 6. Run: node scripts/test_topojson.cjs and node scripts/test_lib.cjs
-7. Optional UI check: npm ci, npx playwright install chromium, then node scripts/smoke_test.cjs (CI always runs it against the staged site)
+7. Optional UI check: npm ci, npx playwright install chromium, then node scripts/smoke_test.cjs (CI always runs it against the staged site; set CHROMIUM_PATH to use a pre-installed Chromium). It also runs axe-core and fails on serious or critical accessibility violations
 8. Start the site: py -3 -m http.server 8000
 
 **macOS / Linux:** Use python3 instead of py -3 in the Python commands above.
