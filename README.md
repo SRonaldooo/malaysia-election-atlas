@@ -57,6 +57,10 @@ node scripts/smoke_test.cjs
 
 Pull requests run the same build, audit and test steps in CI (`.github/workflows/ci.yml`). See [CONTRIBUTING.md](CONTRIBUTING.md) for the full checklist and the data-integrity rules.
 
+## Using the data
+
+The normalized results are published as plain JSON with every deployment (for example `/data/build/federal/2022.json`). Field-by-field documentation is in [methodology/data-schema.md](methodology/data-schema.md). Treat them as source imports and check each row's `auditFlags`.
+
 ## Accessibility
 
 Result rows are keyboard-focusable (Tab, then Enter or Space opens a constituency profile). The page has a skip link, visible focus outlines and respects reduced-motion settings. Maps are a visual supplement: every mapped result is also available in the searchable table. Accessibility problems can be reported through the bug-report issue template.
