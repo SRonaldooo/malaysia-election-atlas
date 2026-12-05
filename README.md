@@ -44,6 +44,20 @@ For this import, valid votes are calculated by summing the listed candidate vote
 
 Not every state held a DUN election in every federal general-election year. The selector only offers years for which a source dataset has been imported for that state. Missing years are not filled with estimated results. The state explorers remain source imports, not independently audited official statistics. Singapore is a separate historical jurisdiction, not part of the present-day state list. The Atlas imports the 1963 Legislative Assembly election because Singapore's Elections Department identifies it as the only Legislative Assembly election conducted while Singapore was part of the Federation of Malaysia. The imported constituency codes prefixed `SG-1963-` are stable Atlas-assigned identifiers, not historical official seat numbers. By-elections are not included in this first release, although they are part of the longer-term all-elections scope.
 
+## Run locally
+
+```bash
+python3 scripts/build_data.py        # compile source CSVs into data/build/ (git-ignored)
+python3 scripts/build_boundaries.py  # fetch and verify boundary TopoJSON into data/boundaries/assets/
+python3 -m http.server 8000          # then open http://localhost:8000
+```
+
+Pull requests run the same build, audit and test steps in CI (`.github/workflows/ci.yml`). See [CONTRIBUTING.md](CONTRIBUTING.md) for the full checklist and the data-integrity rules.
+
+## Accessibility
+
+Result rows are keyboard-focusable (Tab, then Enter or Space opens a constituency profile). The page has a skip link, visible focus outlines and respects reduced-motion settings. Maps are a visual supplement: every mapped result is also available in the searchable table. Accessibility problems can be reported through the bug-report issue template.
+
 ## Repository layout
 
 ```text
@@ -51,6 +65,7 @@ Not every state held a DUN election in every federal general-election year. The 
 ├── index.html
 ├── app/
 │   ├── app.js
+│   ├── topojson.js
 │   └── styles.css
 ├── scripts/
 │   ├── build_data.py             # Standard-library source normalizer and audit
@@ -83,7 +98,8 @@ Not every state held a DUN election in every federal general-election year. The 
 │   ├── data-sources.md
 │   └── map-boundaries.md
 └── .github/workflows/
-    └── pages.yml
+    ├── ci.yml                    # PR checks (build, audit, tests)
+    └── pages.yml                 # Build, test and deploy to GitHub Pages
 ```
 
 ## Coalition and individual-party seat tallies

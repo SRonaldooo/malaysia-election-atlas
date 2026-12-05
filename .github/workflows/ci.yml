@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build and audit election datasets
+        run: python scripts/build_data.py
+
+      - name: Build and audit historical boundary assets
+        run: python scripts/build_boundaries.py
+
+      - name: Run data pipeline tests
+        run: python -B -m unittest discover -s scripts -p "test_*.py" -v
+
+      - name: Check frontend JavaScript
+        run: |
+          node --check app/topojson.js
+          node --check app/app.js
+          node scripts/test_topojson.cjs
