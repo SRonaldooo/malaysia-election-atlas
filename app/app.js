@@ -1,5 +1,6 @@
 "use strict";
 (function(){
+  const {esc,fmt,auditMessages,auditBadge,auditPanel,correctionBadge,correctionPanel,candidateVoteShare,formatShare,winnerVoteShare,cleanParty,groupParty,normalizePartyName,partyTallyValue,partyDisplay,partyColour,normalizeMapCode,normalizeMapName,bareMapSeatName,canonicalState}=window.AtlasLib;
   const $ = id => document.getElementById(id);
   const state = {mode:"federal",federal:[],stateManifest:[],boundaries:null,boundaryAssets:null,rows:[],selectedCode:null,year:2022,stateRows:[],stateSelectedCode:null,stateSelectedYear:null,federalLoadToken:0,stateLoadToken:0,federalTallyMode:"coalition",stateTallyMode:"coalition"};
   const initialUrlParams=new URLSearchParams(window.location.search);
@@ -15,7 +16,6 @@
     federalLayers:[],stateLayer:null,boundaryCache:new Map(),
     federalVintages:[],stateVintage:null,currentState:""
   };
-  function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
   function onRowActivate(tr,handler){
     const code=tr.dataset.code,body=tr.parentNode;
     tr.addEventListener("click",handler);
@@ -26,101 +26,12 @@
       if(next)next.focus({preventScroll:true});
     });
   }
-  function fmt(value){return value==null?"—":Number(value).toLocaleString("en-MY",{maximumFractionDigits:2});}
-  function auditMessages(row){
-    const flags=Array.isArray(row&&row.auditFlags)?row.auditFlags:[];
-    return flags.map(flag=>{
-      if(flag.type==="candidate_votes_do_not_sum_to_valid_votes"){
-        return "Candidate votes total "+fmt(flag.candidateVotesTotal)+"; the source records "+fmt(flag.sourceValidVotes)+" valid votes (difference "+fmt(flag.difference)+").";
-      }
-      if(flag.type==="recorded_majority_differs_from_candidate_votes"){
-        return "Candidate votes imply a majority of "+fmt(flag.calculatedMajority)+"; the source records "+fmt(flag.sourceMajority)+" (difference "+fmt(flag.difference)+").";
-      }
-      if(flag.type==="duplicate_constituency_code")return "This source contains a duplicate constituency code.";
-      if(flag.type==="missing_constituency_code")return "The source row has no constituency code.";
-      return "A source-data audit flag is attached to this constituency.";
-    });
-  }
-  function auditBadge(row){
-    const messages=auditMessages(row);
-    if(!messages.length)return "";
-    return '<span class="audit-badge" role="img" aria-label="Source-data audit flag" title="'+esc(messages.join(" "))+'">!</span>';
-  }
-  function auditPanel(row){
-    const messages=auditMessages(row);
-    if(!messages.length)return "";
-    return '<aside class="audit-panel" role="note"><strong>Source-data audit</strong><ul>'+
-      messages.map(message=>'<li>'+esc(message)+'</li>').join("")+
-      '</ul><p>These values are shown as supplied by the source. The Atlas does not silently correct arithmetic discrepancies; consult the cited source before drawing conclusions.</p></aside>';
-  }
-  function correctionBadge(row){
-    const notes=Array.isArray(row&&row.correctionNotes)?row.correctionNotes:[];
-    if(!notes.length)return "";
-    return '<span class="correction-badge" role="img" aria-label="Documented source correction" title="'+esc(notes.map(note=>note.description||"Documented correction").join(" "))+'">C</span>';
-  }
-  function correctionPanel(row){
-    const notes=Array.isArray(row&&row.correctionNotes)?row.correctionNotes:[];
-    if(!notes.length)return "";
-    return '<aside class="correction-panel" role="note"><strong>Documented source correction</strong>'+
-      notes.map(note=>'<p>'+esc(note.description||"A documented correction has been applied.")+'</p>'+
-        (Array.isArray(note.sources)&&note.sources.length
-          ?'<ul>'+note.sources.map(source=>'<li><a href="'+esc(source.url)+'" target="_blank" rel="noopener">'+esc(source.label||source.url)+'</a></li>').join("")+'</ul>'
-          :"")
-      ).join("")+
-      '<p>Original source files are preserved. This correction is applied as a separate, value-guarded build-time overlay.</p></aside>';
-  }
-  function candidateVoteShare(candidate,row){
-    if(!candidate||candidate.votes==null||!row||row.validVotes==null)return null;
-    const votes=Number(candidate.votes),validVotes=Number(row.validVotes);
-    if(!Number.isFinite(votes)||!Number.isFinite(validVotes)||votes<0||validVotes<=0)return null;
-    return votes/validVotes*100;
-  }
-  function formatShare(value){return value==null?"—":value.toFixed(2)+"%";}
-  function winnerVoteShare(row){
-    if(!row||!Array.isArray(row.candidates))return null;
-    const winnerName=String(row.winnerCandidate||"").trim().replace(/\s+/g," ").toUpperCase();
-    if(!winnerName)return null;
-    const matches=row.candidates.filter(candidate=>String(candidate.name||"").trim().replace(/\s+/g," ").toUpperCase()===winnerName);
-    return matches.length===1?candidateVoteShare(matches[0],row):null;
-  }
   function renderCandidateRows(row,candidates){
     return candidates.map(candidate=>{
       const share=candidateVoteShare(candidate,row);
       const barWidth=share==null?0:Math.max(0,Math.min(100,share));
       return '<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(normalizePartyName(candidate.party))+'"></span><div class="candidate-identity"><div class="candidate-name">'+esc(candidate.name)+'</div><div class="candidate-party">'+esc(normalizePartyName(candidate.party))+(candidate.coalition&&String(candidate.coalition).toUpperCase()!==String(candidate.party||"").toUpperCase()?" · "+esc(candidate.coalition):"")+'</div>'+(share==null?"":'<div class="candidate-share-track" aria-hidden="true"><div class="candidate-share-fill" style="width:'+barWidth.toFixed(2)+'%"></div></div>')+'</div><div class="candidate-result"><span class="candidate-votes">'+esc(fmt(candidate.votes))+'</span><span class="candidate-share">Vote share: '+esc(formatShare(share))+'</span></div></div>';
     }).join("");
-  }
-  function cleanParty(value){return String(value||"Not recorded").trim()||"Not recorded";}
-  function groupParty(value){const text=cleanParty(value);return text.includes(" - ")?text.split(" - ")[0].trim():text;}
-  function normalizePartyName(value){
-    const text=String(value||"").trim();
-    if(!text)return "Not recorded";
-    if(/^DIRECT$/i.test(text))return "Direct (no party)";
-    if(/^(?:INDEPENDENT|BEBAS)(?:\s*-.*)?$/i.test(text))return "Independent";
-    return text;
-  }
-  function partyTallyValue(row,mode){return mode==="party"?row.winnerParty:(row.group||groupParty(row.winner));}
-  function partyDisplay(row){
-    const group=row.group||groupParty(row.winner),party=row.winnerParty;
-    const same=String(group||"").trim().toUpperCase()===String(party||"").trim().toUpperCase();
-    const identityCaption=party==="Independent"||party==="Direct (no party)"?"Winner category: ":"Party: ";
-    return '<span class="party-pill">'+esc(group||row.winner||"Not recorded")+'</span>'+
-      (party&&party!=="Not recorded"&&!same?'<small class="winner-party-sub">'+identityCaption+esc(party)+'</small>':"");
-  }
-  function partyColour(value){
-    const known={BN:"#4f6d9e",PH:"#d16b76",PN:"#7862a1",GPS:"#39866e",GRS:"#28795c",WARISAN:"#3d8bb9",DAP:"#3382bc",PAS:"#4f9a70",UMNO:"#3e669d",ALLIANCE:"#8d9baf",INDEPENDENT:"#75869a"};
-    const key=groupParty(value).toUpperCase();if(known[key])return known[key];
-    let h=0;for(let i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))%360;return "hsl("+h+" 32% 55%)";
-  }
-  function normalizeMapCode(value){
-    const raw=String(value||"").trim().toUpperCase().replace(/\s+/g,"");
-    const p=raw.match(/^P\.?0*(\d+)$/);
-    if(p)return "P."+String(Number(p[1])).padStart(3,"0");
-    const n=raw.match(/^N\.?0*(\d+)$/);
-    if(n)return "N."+String(Number(n[1])).padStart(2,"0");
-    const sabah=raw.match(/^S\.?0*(\d+)$/);
-    if(sabah)return "S"+String(Number(sabah[1]));
-    return raw;
   }
   function featureProperties(feature){return feature&&feature.properties?feature.properties:{};}
   function featureCode(feature,kind){
@@ -194,14 +105,6 @@
   function federalFeatureCompatible(feature){return !feature._atlasBoundaryProxy;}
   function stateMapCompatible(year){return !!mapState.stateVintage&&!mapState.stateVintage.proxy;}
   function federalMapCompatible(){return mapState.federalVintages.some(v=>!v.proxy);}
-  function normalizeMapName(value){
-    return String(value||"").trim().toUpperCase()
-      .replace(/[^\p{L}\p{N}]+/gu," ")
-      .replace(/\s+/g," ").trim();
-  }
-  function bareMapSeatName(value){
-    return String(value||"").replace(/^[A-Z][.]?[ ]*[0-9]+[ ]*/i,"").trim();
-  }
   function federalFeatureMatch(feature){
     if(!federalFeatureCompatible(feature))return null;
     const code=featureCode(feature,"federal");
@@ -620,11 +523,6 @@
       $("federalStatus").textContent="Loaded "+state.rows.length+" precompiled constituency records · source imports are not independently audited SPR returns.";
       syncUrlState();
     }catch(error){if(token!==state.federalLoadToken)return;$("federalStatus").textContent="Could not load this election: "+error.message;$("federalStatus").classList.add("error");$("federalRows").innerHTML='<tr><td colspan="7" class="empty-cell">The source file could not be loaded.</td></tr>';}
-  }
-  function canonicalState(value){
-    const s=String(value||"").trim().toUpperCase().replace(/\s+/g," ");
-    const aliases={"JOHORE":"JOHOR","PENANG":"PULAU PINANG","PENANG (SETTLEMENT OF)":"PULAU PINANG","PULAU PINANG (SETTLEMENT OF)":"PULAU PINANG","TRENGGANU":"TERENGGANU","NEGRI SEMBILAN":"NEGERI SEMBILAN","MALACCA":"MELAKA","MALACCA (SETTLEMENT OF MALACCA)":"MELAKA"};
-    return aliases[s]||s;
   }
   function renderStateStats(rows,dataset,cfg){
     const historical=cfg&&cfg.jurisdictionType==="historical";

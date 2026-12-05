@@ -68,6 +68,7 @@ Result rows are keyboard-focusable (Tab, then Enter or Space opens a constituenc
 ├── index.html
 ├── app/
 │   ├── app.js
+│   ├── lib.js                    # Pure, unit-tested helpers (escaping, shares, party and map-name logic)
 │   ├── topojson.js
 │   ├── styles.css
 │   └── vendor/leaflet/           # Vendored Leaflet 1.9.4 (BSD-2-Clause); no runtime CDN
@@ -77,6 +78,7 @@ Result rows are keyboard-focusable (Tab, then Enter or Space opens a constituenc
 │   ├── test_build_data.py        # Election-data normalizer tests
 │   ├── test_build_boundaries.py  # Boundary validation and join tests
 │   ├── test_topojson.cjs         # Browser TopoJSON decoder tests
+│   ├── test_lib.cjs              # Unit tests for app/lib.js
 │   ├── smoke_test.cjs            # Playwright smoke test of the real UI (federal + state modes)
 │   └── assemble_site.py          # Stage _site/ and fingerprint asset URLs with content hashes
 ├── data/

@@ -42,8 +42,10 @@ jobs:
       - name: Check frontend JavaScript
         run: |
           node --check app/topojson.js
+          node --check app/lib.js
           node --check app/app.js
           node scripts/test_topojson.cjs
+          node scripts/test_lib.cjs
 
       - name: Stage the deployable site
         run: python scripts/assemble_site.py
