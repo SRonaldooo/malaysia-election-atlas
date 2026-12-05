@@ -13,6 +13,17 @@
       if(flag.type==="recorded_majority_differs_from_candidate_votes"){
         return "Candidate votes imply a majority of "+fmt(flag.calculatedMajority)+"; the source records "+fmt(flag.sourceMajority)+" (difference "+fmt(flag.difference)+").";
       }
+      if(flag.type==="winner_is_not_top_vote_getter"){
+        return "The source names a winner with "+fmt(flag.winnerVotes)+" votes, but another candidate has "+fmt(flag.topVotes)+". The recorded winner or vote counts may be wrong; verify against the gazetted return.";
+      }
+      if(flag.type==="contested_candidate_votes_missing"){
+        return fmt(flag.missingCount)+" of "+fmt(flag.candidateCount)+" candidate vote counts are missing in the source.";
+      }
+      if(flag.type==="negative_candidate_votes")return "A candidate has a negative vote count in the source.";
+      if(flag.type==="turnout_out_of_range")return "The recorded turnout ("+fmt(flag.turnout)+"%) is outside 0–100%.";
+      if(flag.type==="valid_votes_exceed_electorate")return "Valid votes ("+fmt(flag.validVotes)+") exceed the recorded electorate ("+fmt(flag.electorate)+").";
+      if(flag.type==="duplicate_candidate_record")return "The same candidate and party appear more than once in this contest.";
+      if(flag.type==="negative_majority")return "The recorded majority ("+fmt(flag.sourceMajority)+") is negative.";
       if(flag.type==="duplicate_constituency_code")return "This source contains a duplicate constituency code.";
       if(flag.type==="missing_constituency_code")return "The source row has no constituency code.";
       return "A source-data audit flag is attached to this constituency.";

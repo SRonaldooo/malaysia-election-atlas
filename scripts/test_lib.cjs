@@ -43,4 +43,7 @@ assert.strictEqual(L.correctionPanel({}), "");
 assert.ok(L.auditPanel({ auditFlags: [{ type: "duplicate_constituency_code" }] }).includes("duplicate constituency code"));
 assert.ok(!L.correctionPanel({ correctionNotes: [{ description: "<b>x</b>", sources: [{ url: "https://e.x/?a=\"1\"" }] }] }).includes("<b>"));
 
+assert.ok(L.auditMessages({ auditFlags: [{ type: "winner_is_not_top_vote_getter", winnerVotes: 383, topVotes: 38125 }] })[0].includes("38,125"));
+assert.ok(!L.auditMessages({ auditFlags: [{ type: "negative_majority", sourceMajority: -5 }] })[0].includes("source-data audit flag is attached"), "every audit category has a specific message");
+
 console.log("Atlas helper tests passed.");

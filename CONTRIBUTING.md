@@ -45,6 +45,8 @@ Before changing an import:
 
 The warning ceilings in data/known-warnings.json are regression controls, not approvals of individual discrepancies. New warning categories or higher counts should be investigated. If a source correction reduces a warning count, lower the ceiling to the new observed count.
 
+Row-level fingerprints are value-sensitive (source, category, seat and the discrepancy values), so a flagged seat whose numbers change fails the build even though its count is unchanged. After an *intentional* change (a documented correction, or a reviewed new check), run `python3 scripts/build_data.py --update-baseline`, then review the `data/known-warnings.json` diff and refresh [methodology/known-discrepancies.md](methodology/known-discrepancies.md). Never use it to silence a regression you have not investigated. Checks include arithmetic (candidate totals, majority), winner-versus-top-vote, missing or negative votes, turnout range, valid votes versus electorate, and duplicate candidates.
+
 ## Updating historical boundary sources
 
 Do not update boundary hashes merely to make CI pass. When ElectionData.MY changes a map file:

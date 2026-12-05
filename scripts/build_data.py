@@ -313,7 +313,11 @@ def audit_rows(
         row["auditFlags"] = []
 
         def record_issue(category: str, detail: str, **values: Any) -> None:
-            identity = "\x1f".join((source, category, code, name))
+            # The fingerprint is value-sensitive: if a flagged seat's discrepancy
+            # changes (e.g. a larger vote gap) it no longer matches the baseline
+            # and fails the build, instead of hiding behind an unchanged seat id.
+            value_part = "\x1f".join(f"{key}={values[key]!r}" for key in sorted(values))
+            identity = "\x1f".join((source, category, code, name, value_part))
             fingerprint = hashlib.sha256(identity.encode("utf-8")).hexdigest()
             row["auditFlags"].append({"type": category, **values})
             add_warning(
@@ -357,7 +361,69 @@ def audit_rows(
                     difference=total - valid_votes,
                 )
 
+        candidates = row.get("candidates", [])
+        known_votes = [vote for vote in votes if vote is not None]
+        if any(vote < 0 for vote in known_votes):
+            record_issue(
+                "negative_candidate_votes",
+                f"{code}: a candidate has a negative vote count",
+                lowestVotes=min(known_votes),
+            )
+        if not row.get("uncontested") and len(candidates) > 1 and len(known_votes) < len(votes):
+            record_issue(
+                "contested_candidate_votes_missing",
+                f"{code}: {len(votes) - len(known_votes)} of {len(votes)} candidate vote counts are missing",
+                missingCount=len(votes) - len(known_votes),
+                candidateCount=len(votes),
+            )
+        turnout = row.get("turnout")
+        if turnout is not None and not 0 <= turnout <= 100:
+            record_issue(
+                "turnout_out_of_range",
+                f"{code}: turnout {turnout} is outside 0-100",
+                turnout=turnout,
+            )
+        electorate = row.get("electorate")
+        if valid_votes is not None and electorate is not None and valid_votes > electorate:
+            record_issue(
+                "valid_votes_exceed_electorate",
+                f"{code}: valid votes {valid_votes} exceed electorate {electorate}",
+                validVotes=valid_votes,
+                electorate=electorate,
+            )
+        identities = [
+            (re.sub(r"\s+", " ", str(c.get("name") or "")).strip().upper(), str(c.get("party") or ""))
+            for c in candidates
+            if str(c.get("name") or "").strip()
+        ]
+        if len(set(identities)) != len(identities):
+            record_issue(
+                "duplicate_candidate_record",
+                f"{code}: the same candidate and party appears more than once",
+                candidateCount=len(identities),
+                distinctCount=len(set(identities)),
+            )
+        winner_name = re.sub(r"\s+", " ", str(row.get("winnerCandidate") or "")).strip().upper()
+        if winner_name and len(votes) > 1 and len(known_votes) == len(votes):
+            winners = [
+                c for c in candidates
+                if re.sub(r"\s+", " ", str(c.get("name") or "")).strip().upper() == winner_name
+            ]
+            if len(winners) == 1 and winners[0]["votes"] < max(known_votes):
+                record_issue(
+                    "winner_is_not_top_vote_getter",
+                    f"{code}: recorded winner has {winners[0]['votes']} votes but another candidate has {max(known_votes)}",
+                    winnerVotes=winners[0]["votes"],
+                    topVotes=max(known_votes),
+                )
+
         majority = row.get("majority")
+        if majority is not None and majority < 0:
+            record_issue(
+                "negative_majority",
+                f"{code}: recorded majority {majority} is negative",
+                sourceMajority=majority,
+            )
         if majority is not None and len(votes) >= 2 and all(vote is not None for vote in votes):
             ordered = sorted(votes, reverse=True)
             calculated = ordered[0] - ordered[1]
@@ -549,7 +615,7 @@ def warning_baseline_issues(
     return issues
 
 
-def build() -> dict[str, Any]:
+def build(update_baseline: bool = False) -> dict[str, Any]:
     warnings: dict[str, dict[str, Any]] = {}
     federal_catalogue = read_json(ROOT / "data" / "federal" / "elections.json")
     state_manifest = read_json(ROOT / "data" / "states" / "manifest.json")
@@ -698,6 +764,15 @@ def build() -> dict[str, Any]:
 
     baseline_path = ROOT / "data" / "known-warnings.json"
     baseline = read_json(baseline_path)
+    if update_baseline:
+        # Explicit, reviewable re-pin of the current audit state. Never run in CI:
+        # the resulting git diff of data/known-warnings.json is the review record.
+        baseline["warningLimits"] = {code: detail["count"] for code, detail in sorted(warnings.items())}
+        baseline["warningFingerprints"] = {
+            code: sorted(set(detail["fingerprints"])) for code, detail in sorted(warnings.items())
+        }
+        write_json(baseline_path, baseline)
+        print(f"Updated {baseline_path.relative_to(ROOT)} from the current audit results.")
     issues = warning_baseline_issues(warnings, baseline)
     summary["warningBaseline"] = {
         "file": str(baseline_path.relative_to(ROOT)),
@@ -717,7 +792,7 @@ def build() -> dict[str, Any]:
 
 def main() -> int:
     try:
-        summary = build()
+        summary = build(update_baseline="--update-baseline" in sys.argv[1:])
     except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
         print(f"DATA BUILD FAILED: {error}", file=sys.stderr)
         return 1

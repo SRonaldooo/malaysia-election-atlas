@@ -75,6 +75,7 @@ const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if
   check(states >= 14, "state selector lists 13 states plus historical Singapore (" + states + ")");
   for (const name of ["Selangor", "Sabah", "Sarawak"]) {
     await page.selectOption("#stateSelect", { label: name });
+    await page.waitForFunction(n => document.getElementById("stateStatus").textContent.includes("for " + n + " ·"), name, { timeout: 15000 });
     await page.waitForSelector("#stateRows tr");
     check((await page.locator("#stateRows tr").count()) > 10, name + " results table is populated");
     await page.waitForTimeout(1200);

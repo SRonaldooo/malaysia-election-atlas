@@ -59,7 +59,7 @@ Pull requests run the same build, audit and test steps in CI (`.github/workflows
 
 ## Using the data
 
-The normalized results are published as plain JSON with every deployment (for example `/data/build/federal/2022.json`). Field-by-field documentation is in [methodology/data-schema.md](methodology/data-schema.md). Treat them as source imports and check each row's `auditFlags`.
+The normalized results are published as plain JSON with every deployment (for example `/data/build/federal/2022.json`). Field-by-field documentation is in [methodology/data-schema.md](methodology/data-schema.md). Treat them as source imports and check each row's `auditFlags`. The seats the build currently flags are listed in [methodology/known-discrepancies.md](methodology/known-discrepancies.md); they are unresolved, not approved.
 
 ## Accessibility
 

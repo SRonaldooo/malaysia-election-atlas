@@ -42,7 +42,7 @@ Every deployed site serves the normalized election data as plain JSON under `/da
 | `turnout` | number or null | Percentage as supplied; never estimated. |
 | `uncontested` | boolean | True where the seat was won without a poll. |
 | `candidates[]` | array | `name`, `party`, `votes`, optional `coalition`, and `sourcePartyLabel` (the unmodified source label). |
-| `auditFlags[]` | array | Source-data discrepancies, e.g. `candidate_votes_do_not_sum_to_valid_votes`, `recorded_majority_differs_from_candidate_votes`. Values are shown as supplied; the Atlas does not silently fix arithmetic. |
+| `auditFlags[]` | array | Source-data discrepancies: `candidate_votes_do_not_sum_to_valid_votes`, `recorded_majority_differs_from_candidate_votes`, `winner_is_not_top_vote_getter`, `contested_candidate_votes_missing`, `negative_candidate_votes`, `turnout_out_of_range`, `valid_votes_exceed_electorate`, `duplicate_candidate_record`, `negative_majority`, `duplicate_constituency_code`, `missing_constituency_code`. See [known-discrepancies.md](known-discrepancies.md). Values are shown as supplied; the Atlas does not silently fix arithmetic. |
 | `correctionNotes[]` | array (optional) | Present when a documented overlay from `source-corrections.json` was applied: `description` plus `sources[]` with `url` and `label`. |
 
 ## Stability

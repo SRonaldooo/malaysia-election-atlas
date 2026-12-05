@@ -91,6 +91,40 @@ class NormalizerTests(unittest.TestCase):
         self.assertEqual(vote_issue["sourceValidVotes"], 100)
         self.assertEqual(len(vote_issue["fingerprint"]), 64)
 
+    def test_new_integrity_checks_flag_bad_rows(self):
+        warnings = {}
+        rows = [{
+            "code": "N.9", "name": "BAD", "validVotes": 300, "electorate": 200, "turnout": 120,
+            "majority": -5, "winnerCandidate": "Low Votes",
+            "candidates": [
+                {"name": "Low Votes", "party": "A", "votes": 10},
+                {"name": "High Votes", "party": "B", "votes": 290},
+                {"name": "High  votes", "party": "B", "votes": -1},
+            ],
+        }]
+        audit_rows(rows, "fixture", warnings)
+        for category in (
+            "negative_candidate_votes", "turnout_out_of_range", "valid_votes_exceed_electorate",
+            "duplicate_candidate_record", "winner_is_not_top_vote_getter", "negative_majority",
+        ):
+            self.assertIn(category, warnings, category)
+
+    def test_missing_votes_flagged_only_for_contested_seats(self):
+        warnings = {}
+        contested = {"code": "N.1", "name": "A", "candidates": [{"name": "X", "votes": None}, {"name": "Y", "votes": 5}]}
+        uncontested = {"code": "N.2", "name": "B", "uncontested": True, "candidates": [{"name": "Z", "votes": None}]}
+        audit_rows([contested, uncontested], "fixture", warnings)
+        self.assertEqual(warnings["contested_candidate_votes_missing"]["count"], 1)
+
+    def test_fingerprints_change_when_the_discrepancy_value_changes(self):
+        def fingerprint(total):
+            warnings = {}
+            rows = [{"code": "N.1", "name": "SAME SEAT", "validVotes": 100, "candidates": [{"votes": total}, {"votes": 0}]}]
+            audit_rows(rows, "fixture", warnings)
+            return warnings["candidate_votes_do_not_sum_to_valid_votes"]["fingerprints"][0]
+        self.assertNotEqual(fingerprint(90), fingerprint(10))
+        self.assertEqual(fingerprint(90), fingerprint(90))
+
     def test_warning_baseline_allows_known_counts_and_reductions(self):
         baseline = {
             "schemaVersion": 1,
