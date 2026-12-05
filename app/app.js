@@ -16,6 +16,16 @@
     federalVintages:[],stateVintage:null,currentState:""
   };
   function esc(value){return String(value==null?"":value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+  function onRowActivate(tr,handler){
+    const code=tr.dataset.code,body=tr.parentNode;
+    tr.addEventListener("click",handler);
+    tr.addEventListener("keydown",event=>{
+      if(event.target!==tr||(event.key!=="Enter"&&event.key!==" "))return;
+      event.preventDefault();handler();
+      const next=body.querySelector('tr[data-code="'+CSS.escape(code)+'"]');
+      if(next)next.focus({preventScroll:true});
+    });
+  }
   function fmt(value){return value==null?"—":Number(value).toLocaleString("en-MY",{maximumFractionDigits:2});}
   function auditMessages(row){
     const flags=Array.isArray(row&&row.auditFlags)?row.auditFlags:[];
@@ -515,6 +525,7 @@
   function setMode(mode){
     state.mode=mode;$("federalPanel").classList.toggle("hidden",mode!=="federal");$("statePanel").classList.toggle("hidden",mode!=="state");
     $("federalMode").classList.toggle("active",mode==="federal");$("stateMode").classList.toggle("active",mode==="state");
+    $("federalMode").setAttribute("aria-pressed",String(mode==="federal"));$("stateMode").setAttribute("aria-pressed",String(mode==="state"));
     if(mode==="state")renderState();
     setTimeout(()=>{if(mode==="federal"&&mapState.federalMap)mapState.federalMap.invalidateSize();if(mode==="state"&&mapState.stateMap)mapState.stateMap.invalidateSize();},100);
     syncUrlState();
@@ -581,10 +592,10 @@
     const query=$("federalSearch").value.trim().toLowerCase();
     const filtered=state.rows.filter(r=>[r.code,r.name,r.state,r.winner,r.group,r.winnerParty,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
     const visible=filtered.slice(0,500);
-    $("federalRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.selectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span>'+auditBadge(r)+correctionBadge(r)+'</td><td class="muted-cell">'+esc(r.state||"—")+'</td><td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="7" class="empty-cell">No constituencies match your search.</td></tr>';
+    $("federalRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.selectedCode?"selected":"")+'"'+(r.code===state.selectedCode?' aria-current="true"':'')+' tabindex="0" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span>'+auditBadge(r)+correctionBadge(r)+'</td><td class="muted-cell">'+esc(r.state||"—")+'</td><td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="7" class="empty-cell">No constituencies match your search.</td></tr>';
     const flaggedRows=filtered.filter(row=>auditMessages(row).length).length;
     $("federalFootnote").textContent="Showing "+visible.length+" of "+filtered.length+" matching source-seat records. Winner vote share = winning-candidate votes ÷ source-reported valid votes; unavailable figures are shown as —. "+flaggedRows+" matching rows carry source-data audit flags (marked !).";
-    $("federalRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.selectedCode=tr.dataset.code;renderRows();renderDetail();focusFederalFeature(state.selectedCode);syncUrlState();}));
+    $("federalRows").querySelectorAll("tr[data-code]").forEach(tr=>onRowActivate(tr,()=>{state.selectedCode=tr.dataset.code;renderRows();renderDetail();focusFederalFeature(state.selectedCode);syncUrlState();}));
   }
   function renderDetail(){
     const row=state.rows.find(r=>r.code===state.selectedCode);
@@ -632,12 +643,12 @@
     const query=$("stateSearch").value.trim().toLowerCase();
     const filtered=state.stateRows.filter(r=>[r.code,r.name,r.parentCode,r.parentName,r.state,r.winner,r.group,r.winnerParty,r.winnerCandidate].concat(r.candidates.map(c=>c.name+" "+c.party)).join(" ").toLowerCase().includes(query));
     const visible=filtered.slice(0,500);
-    $("stateRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.stateSelectedCode?"selected":"")+'" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+(historical?"Atlas ID ":"")+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span>'+auditBadge(r)+correctionBadge(r)+'</td>'+(historical?"":'<td class="muted-cell">'+esc(r.parentCode?(r.parentCode+" "+r.parentName):"—")+'</td>')+'<td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="'+(historical?6:7)+'" class="empty-cell">No constituency results match your search.</td></tr>';
+    $("stateRows").innerHTML=visible.length?visible.map(r=>'<tr class="'+(r.code===state.stateSelectedCode?"selected":"")+'"'+(r.code===state.stateSelectedCode?' aria-current="true"':'')+' tabindex="0" data-code="'+esc(r.code)+'"><td><span class="seat-code">'+(historical?"Atlas ID ":"")+esc(r.code)+'</span><span class="seat-name">'+esc(r.name)+'</span>'+auditBadge(r)+correctionBadge(r)+'</td>'+(historical?"":'<td class="muted-cell">'+esc(r.parentCode?(r.parentCode+" "+r.parentName):"—")+'</td>')+'<td>'+partyDisplay(r)+'</td><td>'+esc(r.winnerCandidate||"—")+'</td><td class="numeric">'+esc(formatShare(winnerVoteShare(r)))+'</td><td class="numeric">'+esc(fmt(r.majority))+'</td><td class="numeric">'+(r.turnout==null?"—":esc(r.turnout.toFixed(2)+"%"))+'</td></tr>').join(""):'<tr><td colspan="'+(historical?6:7)+'" class="empty-cell">No constituency results match your search.</td></tr>';
     const flaggedRows=filtered.filter(row=>auditMessages(row).length).length;
     $("stateFootnote").textContent=historical
       ?"Showing "+visible.length+" of "+filtered.length+" original Singapore constituencies. Elector counts and candidate votes are transcribed from ELD; valid votes and winning margin are calculated from candidate totals. Turnout is not published on the cited results page and is left blank. Atlas IDs are not historical official codes."
       :"Showing "+visible.length+" of "+filtered.length+" original source-seat records. Winner vote share = winning-candidate votes ÷ source-reported valid votes; unavailable figures are shown as —. "+flaggedRows+" matching rows carry source-data audit flags (marked !).";
-    $("stateRows").querySelectorAll("tr[data-code]").forEach(tr=>tr.addEventListener("click",()=>{state.stateSelectedCode=tr.dataset.code;renderStateRows();renderStateDetail();focusStateFeature(state.stateSelectedCode);syncUrlState();}));
+    $("stateRows").querySelectorAll("tr[data-code]").forEach(tr=>onRowActivate(tr,()=>{state.stateSelectedCode=tr.dataset.code;renderStateRows();renderStateDetail();focusStateFeature(state.stateSelectedCode);syncUrlState();}));
   }
   function renderStateDetail(){
     const row=state.stateRows.find(r=>r.code===state.stateSelectedCode);

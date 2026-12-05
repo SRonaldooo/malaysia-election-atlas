@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1420">
 <title>Sabah Election Atlas — DUN Constituencies & Historical Results</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
 :root{color-scheme:dark;--bg:#0b1420;--panel:#111e2d;--line:#283d53;--muted:#91a5ba;--text:#e8f0f8}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#0d1928,#09121c 55%);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}a{color:#a8d0ff;text-decoration:none}a:hover{text-decoration:underline}
@@ -37,7 +37,7 @@ header h1{letter-spacing:-.055em}
 <aside class="sidebar"><section class="panel"><div class="panel-head"><div><div class="panel-title" id="summaryTitle">Overall election result</div><div class="panel-sub" id="summarySubtitle">2025 Sabah State Election</div></div></div><div class="inner" id="summary"></div></section>
 <section class="panel"><div class="panel-head"><div><div class="panel-title">Constituency explorer</div><div class="panel-sub">Search a seat, candidate or winning party</div></div></div><div class="inner"><div class="explorer-controls"><input id="search" placeholder="Search seat or candidate…" aria-label="Search seats"><select id="partyFilter" aria-label="Filter by winning party"><option value="ALL">All winners</option></select></div><div class="seat-list" id="seatList"></div><div class="detail" id="detail"><div class="empty">Select a constituency on the map or from the list.</div></div></div></section></aside></div>
 <div class="footer">Boundary data: <a href="https://electiondata.my/data-catalogue/sabah-2019-dun/" target="_blank" rel="noopener">ElectionData.MY, 2019 Sabah DUN delimitation (CC0)</a>. Election results and delimitation links: <a href="https://github.com/TindakMalaysia/HISTORICAL-ELECTION-RESULTS" target="_blank" rel="noopener">Tindak Malaysia — Historical Election Results</a>. The 2025 seat tally is cross-checked against <a href="https://prn.bernama.com/sabah/news-en.php?id=2497069" target="_blank" rel="noopener">Bernama's official-results report</a>.</div></main>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script><script>
 (function(){
 "use strict";
 const $=id=>document.getElementById(id);

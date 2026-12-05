@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sronaldooo.github.io/malaysia-election-atlas/sitemap.xml
