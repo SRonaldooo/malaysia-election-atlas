@@ -275,6 +275,29 @@
       pending.innerHTML='<span class="pending-tag">Data integration pending</span><h3>'+esc(cfg.name)+' data is not yet available in the shared explorer</h3><p>Its results, constituency history and source files have not yet been integrated. No results are fabricated or estimated.</p>';
     }
   }
+  function renderTrend(trends){
+    const elections=(trends&&trends.elections)||[];
+    const host=$("federalTrend");
+    if(!elections.length){host.innerHTML='<p class="muted">National seat totals are unavailable.</p>';return;}
+    const totals={};
+    elections.forEach(e=>Object.entries(e.seatsByGroup).forEach(([g,n])=>{totals[g]=(totals[g]||0)+n;}));
+    const major=Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([g])=>g);
+    host.innerHTML=elections.map(e=>{
+      const parts=Object.entries(e.seatsByGroup);
+      const segs=parts.map(([g,n])=>'<span class="trend-seg" style="width:'+(n/e.seatCount*100)+'%;background:'+(major.includes(g)?partyColour(g):"#4b5d70")+'" title="'+esc(g+": "+n)+'"></span>').join("");
+      const summary=parts.slice(0,4).map(([g,n])=>g+" "+n).join(", ");
+      return '<button type="button" class="trend-row" data-year="'+e.year+'"><span class="trend-year">'+e.year+'</span><span class="trend-bar" aria-hidden="true">'+segs+'</span><span class="trend-seats">'+e.seatCount+' seats</span><span class="trend-sr">Winning groups: '+esc(summary)+'. Open this election.</span></button>';
+    }).join("");
+    host.querySelectorAll(".trend-row").forEach(button=>button.addEventListener("click",()=>{
+      $("federalYear").value=button.dataset.year;loadFederal(button.dataset.year);
+      $("federalPanel").scrollIntoView({behavior:"smooth",block:"start"});
+    }));
+    $("federalTrendLegend").innerHTML=major.map(g=>'<span class="legend-item"><i class="legend-swatch" style="background:'+partyColour(g)+'"></i>'+esc(g)+'</span>').join("")+'<span class="legend-item"><i class="legend-swatch" style="background:#4b5d70"></i>Other</span>';
+    $("trendNote").textContent=(trends.note||"")+" Select an election to open it.";
+  }
+  function markTrendYear(year){
+    document.querySelectorAll(".trend-row").forEach(b=>{if(String(b.dataset.year)===String(year))b.setAttribute("aria-current","true");else b.removeAttribute("aria-current");});
+  }
   async function init(){
     try{
       const responses=await Promise.all([
@@ -290,6 +313,7 @@
       state.boundaries=await responses[2].json();
       state.boundaryAssets=responses[3].ok?await responses[3].json():{assets:{}};
       populateSelects();
+      fetch("./data/build/federal/trends.json").then(r=>r.ok?r.json():null).then(t=>{renderTrend(t);markTrendYear($("federalYear").value);}).catch(()=>renderTrend(null));
       const requestedState=state.stateManifest.find(item=>canonicalState(item.name)===canonicalState(initialUrlState.state));
       if(initialUrlState.mode==="state"&&requestedState)$("stateSelect").value=requestedState.name;
       $("federalMode").addEventListener("click",()=>setMode("federal"));$("stateMode").addEventListener("click",()=>setMode("state"));
@@ -307,7 +331,7 @@
           renderStatePartyChart(state.stateRows,mode);updateStateMap();
         }
       }));
-      $("federalYear").addEventListener("change",e=>loadFederal(e.target.value));$("federalSearch").addEventListener("input",renderRows);$("stateSelect").addEventListener("change",renderState);$("stateYear").addEventListener("change",e=>{const cfg=state.stateManifest.find(s=>s.name===$("stateSelect").value);if(cfg)loadStateResults(e.target.value,cfg);});$("stateSearch").addEventListener("input",renderStateRows);
+      $("federalYear").addEventListener("change",e=>{markTrendYear(e.target.value);loadFederal(e.target.value);});$("federalSearch").addEventListener("input",renderRows);$("stateSelect").addEventListener("change",renderState);$("stateYear").addEventListener("change",e=>{const cfg=state.stateManifest.find(s=>s.name===$("stateSelect").value);if(cfg)loadStateResults(e.target.value,cfg);});$("stateSearch").addEventListener("input",renderStateRows);
       initMaps();
       if(initialUrlState.mode==="state"){
         setMode("state");

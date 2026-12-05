@@ -12,6 +12,7 @@ Every deployed site serves the normalized election data as plain JSON under `/da
 | `data/states/manifest.json` | Per-state list of datasets (`key`, `year`, `label`, `file`, `source`) and a status summary. |
 | `data/build/federal/<year>.json` | Results for one federal election. |
 | `data/build/states/<slug>/<year>.json` | Results for one state election (`slug` is the lower-case state name, e.g. `pulau-pinang`). |
+| `data/build/federal/trends.json` | National seat totals by winning group for every federal election (no vote aggregation; see the `note` field). |
 | `data/build/validation-report.json` | Build audit: warning counts, per-flag totals, correction overlays applied. |
 | `data/source-corrections.json` | Evidence-linked, value-guarded correction overlays applied at build time. |
 | `data/boundaries/assets-manifest.json` | Boundary TopoJSON assets, hashes and feature counts. |

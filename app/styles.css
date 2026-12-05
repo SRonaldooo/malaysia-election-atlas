@@ -208,3 +208,18 @@ tbody tr{transition:background .12s ease}
 tbody tr:focus-visible{outline-offset:-2px;background:#192d42}
 #main:focus{outline:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* National seat trend */
+.trend-panel{margin-top:14px}
+.trend-list{display:grid;gap:4px;padding:6px 16px 10px}
+.trend-row{display:grid;grid-template-columns:46px minmax(0,1fr) 64px;align-items:center;gap:10px;width:100%;padding:5px 8px;border:1px solid transparent;border-radius:8px;background:none;color:#c8d6e3;font:inherit;font-size:11px;text-align:left;cursor:pointer}
+.trend-row:hover{background:#13263a}
+.trend-row[aria-current="true"]{border-color:#54789a;background:#162b40}
+.trend-year{font-weight:800;color:#e8f0f8}
+.trend-bar{display:flex;height:14px;border-radius:4px;overflow:hidden;background:#0b1724}
+.trend-seg{height:100%;min-width:1px}
+.trend-seats{text-align:right;color:#9eb2c5;font-size:10px}
+.trend-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.trend-row{position:relative}
+.trend-legend{padding:2px 16px 14px}
+@media (max-width:640px){.trend-row{grid-template-columns:40px minmax(0,1fr) 50px;gap:6px}}

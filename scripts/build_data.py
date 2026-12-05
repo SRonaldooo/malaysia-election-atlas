@@ -615,6 +615,30 @@ def warning_baseline_issues(
     return issues
 
 
+def national_trend_entry(year: int, label: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Boundary-independent national seat totals for one federal election.
+
+    Seats are counted by each winner's group exactly as imported. Vote totals are
+    deliberately not aggregated: source files label candidates by coalition in
+    some elections and by party in others, so cross-election vote shares would
+    mix incomparable labels. No seat-level comparison is made across delimitations.
+    """
+    seats: dict[str, int] = {}
+    contested = 0
+    for row in rows:
+        group = str(row.get("group") or row.get("winnerParty") or "Not recorded").strip() or "Not recorded"
+        seats[group] = seats.get(group, 0) + 1
+        if not row.get("uncontested"):
+            contested += 1
+    return {
+        "year": year,
+        "label": label,
+        "seatCount": len(rows),
+        "contestedSeats": contested,
+        "seatsByGroup": dict(sorted(seats.items(), key=lambda item: (-item[1], item[0]))),
+    }
+
+
 def build(update_baseline: bool = False) -> dict[str, Any]:
     warnings: dict[str, dict[str, Any]] = {}
     federal_catalogue = read_json(ROOT / "data" / "federal" / "elections.json")
@@ -645,6 +669,7 @@ def build(update_baseline: bool = False) -> dict[str, Any]:
     }
 
     # Federal source files become one canonical JSON file per election.
+    national_trends: list[dict[str, Any]] = []
     for election in federal_catalogue:
         year = int(election["year"])
         source_path = ROOT / "data" / "federal" / election["dataFile"]
@@ -667,9 +692,24 @@ def build(update_baseline: bool = False) -> dict[str, Any]:
                 "rows": rows,
             },
         )
+        national_trends.append(national_trend_entry(year, str(election.get("label", year)), rows))
         summary["federal"]["datasets"] += 1
         summary["federal"]["rows"] += len(rows)
         summary["federal"]["candidateEntries"] += sum(len(row["candidates"]) for row in rows)
+
+    write_json(
+        BUILD / "federal" / "trends.json",
+        {
+            "schemaVersion": 1,
+            "note": (
+                "National seat totals by winning group, computed from the imported source rows. "
+                "Constituencies and boundaries changed between elections, so totals are not "
+                "comparable seat-by-seat; vote shares are not aggregated because source files "
+                "label candidates inconsistently (coalition vs party) across elections."
+            ),
+            "elections": national_trends,
+        },
+    )
 
     # Configured state and historical-jurisdiction datasets use the same build output, regardless of source format.
     for state in state_manifest:

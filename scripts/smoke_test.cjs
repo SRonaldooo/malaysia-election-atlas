@@ -66,6 +66,11 @@ const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if
   check(fedZoomed, "selecting a federal table row zooms the map to that seat");
   check(await page.locator("#federalDetail").evaluate(el => el.textContent.trim().length > 20), "keyboard Enter opens a constituency profile");
 
+  await page.waitForSelector(".trend-row");
+  check((await page.locator(".trend-row").count()) === 16, "national seat trend lists all 16 federal elections");
+  await page.locator('.trend-row[data-year="1969"]').click();
+  await page.waitForFunction(() => document.getElementById("federalYear").value === "1969");
+  check(true, "selecting a trend row opens that election");
   await axeCheck(page, "Federal view");
 
   console.log("State mode");
