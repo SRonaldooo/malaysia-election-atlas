@@ -50,6 +50,9 @@ Not every state held a DUN election in every federal general-election year. The 
 python3 scripts/build_data.py        # compile source CSVs into data/build/ (git-ignored)
 python3 scripts/build_boundaries.py  # fetch and verify boundary TopoJSON into data/boundaries/assets/
 python3 -m http.server 8000          # then open http://localhost:8000
+
+# Optional: browser smoke test (needs `npm ci` once; Playwright browsers via `npx playwright install chromium`)
+node scripts/smoke_test.cjs
 ```
 
 Pull requests run the same build, audit and test steps in CI (`.github/workflows/ci.yml`). See [CONTRIBUTING.md](CONTRIBUTING.md) for the full checklist and the data-integrity rules.
@@ -66,13 +69,16 @@ Result rows are keyboard-focusable (Tab, then Enter or Space opens a constituenc
 ├── app/
 │   ├── app.js
 │   ├── topojson.js
-│   └── styles.css
+│   ├── styles.css
+│   └── vendor/leaflet/           # Vendored Leaflet 1.9.4 (BSD-2-Clause); no runtime CDN
 ├── scripts/
 │   ├── build_data.py             # Standard-library source normalizer and audit
 │   ├── build_boundaries.py       # Fetch, verify and audit local TopoJSON assets
 │   ├── test_build_data.py        # Election-data normalizer tests
 │   ├── test_build_boundaries.py  # Boundary validation and join tests
-│   └── test_topojson.cjs         # Browser TopoJSON decoder tests
+│   ├── test_topojson.cjs         # Browser TopoJSON decoder tests
+│   ├── smoke_test.cjs            # Playwright smoke test of the real UI (federal + state modes)
+│   └── assemble_site.py          # Stage _site/ and fingerprint asset URLs with content hashes
 ├── data/
 │   ├── build/                    # Generated JSON and validation report (git-ignored)
 │   ├── known-warnings.json       # CI warning-count and issue-fingerprint baseline

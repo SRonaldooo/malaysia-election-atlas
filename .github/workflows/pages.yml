@@ -15,56 +15,51 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify:
+    # Same checks as pull requests: data audit, tests and browser smoke test.
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   deploy:
+    needs: verify
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - name: Build and audit election datasets
-        run: python scripts/build_data.py
-
-      - name: Build and audit historical boundary assets
-        run: python scripts/build_boundaries.py
-
-      - name: Run data pipeline tests
-        run: python -B -m unittest discover -s scripts -p "test_*.py" -v
-
-      - name: Check frontend JavaScript syntax
+      - name: Build election datasets and boundary assets
         run: |
-          node --check app/topojson.js
-          node --check app/app.js
-          node scripts/test_topojson.cjs
+          python scripts/build_data.py
+          python scripts/build_boundaries.py
 
       - name: Assemble the deployable site
-        run: |
-          rm -rf _site
-          mkdir -p _site/data/federal _site/data/states _site/data/boundaries
-          cp index.html README.md LICENSE sitemap.xml robots.txt google81b043df1321153a.html .nojekyll _site/
-          cp -R app methodology states _site/
-          cp data/federal/elections.json _site/data/federal/
-          cp data/source-corrections.json _site/data/
-          cp data/states/manifest.json _site/data/states/
-          cp data/boundaries/catalogue.json data/boundaries/source-lock.json data/boundaries/assets-manifest.json data/boundaries/build-report.json _site/data/boundaries/
-          cp -R data/boundaries/assets _site/data/boundaries/
-          cp -R data/build _site/data/
+        run: python scripts/assemble_site.py
 
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload site artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+
+      - name: Check the live site responds
+        run: |
+          for i in 1 2 3 4 5; do
+            curl -fsS "${{ steps.deployment.outputs.page_url }}" | grep -q "Malaysia Election Atlas" && exit 0
+            sleep 10
+          done
+          echo "Live site did not respond with the expected page" >&2; exit 1

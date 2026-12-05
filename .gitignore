@@ -12,3 +12,4 @@ _site/
 data/boundaries/assets/
 data/boundaries/assets-manifest.json
 data/boundaries/build-report.json
+node_modules/

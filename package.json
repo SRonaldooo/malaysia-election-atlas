@@ -1,0 +1,15 @@
+{
+  "name": "malaysia-election-atlas",
+  "private": true,
+  "description": "Tooling for the Malaysia Election Atlas static site. The site itself has no build step or runtime npm dependencies.",
+  "license": "MIT",
+  "scripts": {
+    "check": "node --check app/topojson.js && node --check app/app.js && node scripts/test_topojson.cjs",
+    "smoke": "node scripts/smoke_test.cjs",
+    "build": "python3 scripts/build_data.py && python3 scripts/build_boundaries.py",
+    "test": "python3 -B -m unittest discover -s scripts -p \"test_*.py\" && npm run check"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

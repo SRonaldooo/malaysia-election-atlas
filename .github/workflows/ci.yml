@@ -3,12 +3,13 @@ name: CI
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -16,10 +17,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -27,6 +28,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
+          cache: npm
 
       - name: Build and audit election datasets
         run: python scripts/build_data.py
@@ -42,3 +44,14 @@ jobs:
           node --check app/topojson.js
           node --check app/app.js
           node scripts/test_topojson.cjs
+
+      - name: Stage the deployable site
+        run: python scripts/assemble_site.py
+
+      - name: Install browser test tooling
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Browser smoke test (staged site)
+        run: node scripts/smoke_test.cjs _site

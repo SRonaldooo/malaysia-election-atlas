@@ -1,0 +1,75 @@
+// Browser smoke test: serves the repo (after build_data.py / build_boundaries.py)
+// or a staged _site directory, then checks that the real UI loads and renders.
+// Usage: node scripts/smoke_test.cjs [site-dir]
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const { chromium } = require("playwright");
+
+const root = path.resolve(process.argv[2] || path.join(__dirname, ".."));
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".topojson": "application/json", ".md": "text/plain" };
+
+const server = http.createServer((req, res) => {
+  const rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  let file = path.join(root, rel.endsWith("/") ? rel + "index.html" : rel);
+  if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end("not found"); }
+  res.writeHead(200, { "content-type": types[path.extname(file)] || "application/octet-stream" });
+  fs.createReadStream(file).pipe(res);
+});
+
+const failures = [];
+const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if (!ok) failures.push(msg); };
+
+(async () => {
+  await new Promise(r => server.listen(0, "127.0.0.1", r));
+  const base = "http://127.0.0.1:" + server.address().port + "/";
+  const browser = await chromium.launch({ args: ["--no-sandbox"] });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push("pageerror: " + e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
+  // Map tiles are the only permitted external request; block them so the test is offline-safe.
+  await page.route("**/*", route => {
+    const u = route.request().url();
+    if (u.startsWith(base)) return route.continue();
+    if (u.includes("tile.openstreetmap.org")) return route.abort();
+    errors.push("unexpected external request: " + u);
+    return route.abort();
+  });
+  const ignorable = e => e.includes("ERR_FAILED") || e.includes("Failed to load resource");
+
+  console.log("Federal mode");
+  await page.goto(base);
+  await page.waitForSelector("#federalYear option", { state: "attached" });
+  check((await page.locator("#federalYear option").count()) >= 16, "federal year selector lists every election");
+  await page.waitForSelector("#federalRows tr");
+  check((await page.locator("#federalRows tr").count()) > 100, "federal results table is populated");
+  await page.waitForFunction(() => /\d+ polygons have direct source-seat matches/.test(document.getElementById("federalMapNote").textContent));
+  check((await page.locator("#federalMap svg path").count()) >= 1, "federal map draws boundary layers");
+  const matched = Number(((await page.locator("#federalMapNote").textContent()).match(/(\d+) polygons have direct/) || [])[1]);
+  check(matched > 100, "federal map matches source seats to polygons (" + matched + ")");
+  await page.fill("#federalSearch", "Kota Bharu");
+  check((await page.locator("#federalRows tr").count()) >= 1, "federal search keeps matching rows");
+  await page.locator("#federalRows tr").first().focus();
+  await page.keyboard.press("Enter");
+  check(await page.locator("#federalDetail").evaluate(el => el.textContent.trim().length > 20), "keyboard Enter opens a constituency profile");
+
+  console.log("State mode");
+  await page.click("#stateMode");
+  await page.waitForSelector("#stateSelect option", { state: "attached" });
+  const states = await page.locator("#stateSelect option").count();
+  check(states >= 14, "state selector lists 13 states plus historical Singapore (" + states + ")");
+  for (const name of ["Selangor", "Sabah", "Sarawak"]) {
+    await page.selectOption("#stateSelect", { label: name });
+    await page.waitForSelector("#stateRows tr");
+    check((await page.locator("#stateRows tr").count()) > 10, name + " results table is populated");
+  }
+
+  const real = errors.filter(e => !ignorable(e));
+  check(real.length === 0, "no page errors or unexpected requests" + (real.length ? ": " + real.slice(0, 3).join(" | ") : ""));
+
+  await browser.close();
+  server.close();
+  if (failures.length) { console.error("\nSmoke test failed (" + failures.length + ")."); process.exit(1); }
+  console.log("\nSmoke test passed.");
+})().catch(e => { console.error(e); process.exit(1); });

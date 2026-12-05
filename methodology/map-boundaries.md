@@ -67,7 +67,7 @@ The script verifies each downloaded file against the reviewed SHA-256 and featur
 
 ## Runtime dependencies
 
-- Leaflet 1.9.4 is loaded from unpkg.
+- Leaflet 1.9.4 (BSD-2-Clause) is vendored in `app/vendor/leaflet/`; no third-party script is loaded at runtime. Map tiles come from OpenStreetMap.
 - Base-map tiles are served by OpenStreetMap's standard tile service and are attributed in the map.
 - ElectionData.MY is a build-time source for CC0 TopoJSON boundary snapshots, not a browser runtime dependency.
 - Election result rows are precompiled into a consistent JSON schema by `scripts/build_data.py` before deployment.
