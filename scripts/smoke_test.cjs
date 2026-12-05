@@ -57,10 +57,13 @@ const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if
   check((await page.locator("#federalMap svg path").count()) >= 1, "federal map draws boundary layers");
   const matched = Number(((await page.locator("#federalMapNote").textContent()).match(/(\d+) polygons have direct/) || [])[1]);
   check(matched > 100, "federal map matches source seats to polygons (" + matched + ")");
+  await page.waitForTimeout(500); // let the map's post-load invalidateSize settle
   await page.fill("#federalSearch", "Kota Bharu");
   check((await page.locator("#federalRows tr").count()) >= 1, "federal search keeps matching rows");
   await page.locator("#federalRows tr").first().focus();
   await page.keyboard.press("Enter");
+  const fedZoomed = await page.waitForFunction(() => window.AtlasApp.getMapView("federal").zoom >= 8, null, { timeout: 5000 }).then(() => true, () => false);
+  check(fedZoomed, "selecting a federal table row zooms the map to that seat");
   check(await page.locator("#federalDetail").evaluate(el => el.textContent.trim().length > 20), "keyboard Enter opens a constituency profile");
 
   await axeCheck(page, "Federal view");
@@ -74,6 +77,12 @@ const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if
     await page.selectOption("#stateSelect", { label: name });
     await page.waitForSelector("#stateRows tr");
     check((await page.locator("#stateRows tr").count()) > 10, name + " results table is populated");
+    await page.waitForTimeout(1200);
+    const before = await page.evaluate(() => window.AtlasApp.getMapView("state"));
+    await page.locator("#stateRows tr").nth(3).focus();
+    await page.keyboard.press("Enter");
+    const moved = await page.waitForFunction(b => { const v = window.AtlasApp.getMapView("state"); return v && (v.zoom > b.zoom || Math.abs(v.lat - b.lat) + Math.abs(v.lng - b.lng) > 1e-4); }, before, { timeout: 5000 }).then(() => true, () => false);
+    check(moved, name + ": selecting a table row moves the map to that seat");
   }
 
   console.log("Supplementary Sabah and Sarawak atlases");

@@ -33,7 +33,8 @@
       return '<div class="candidate-row"><span class="candidate-mark" style="background:'+partyColour(normalizePartyName(candidate.party))+'"></span><div class="candidate-identity"><div class="candidate-name">'+esc(candidate.name)+'</div><div class="candidate-party">'+esc(normalizePartyName(candidate.party))+(candidate.coalition&&String(candidate.coalition).toUpperCase()!==String(candidate.party||"").toUpperCase()?" · "+esc(candidate.coalition):"")+'</div>'+(share==null?"":'<div class="candidate-share-track" aria-hidden="true"><div class="candidate-share-fill" style="width:'+barWidth.toFixed(2)+'%"></div></div>')+'</div><div class="candidate-result"><span class="candidate-votes">'+esc(fmt(candidate.votes))+'</span><span class="candidate-share">Vote share: '+esc(formatShare(share))+'</span></div></div>';
     }).join("");
   }
-  const {updateFederalMap,updateStateMap,focusFederalFeature,focusStateFeature,renderFederalMap,renderStateMap,initMaps}=window.AtlasMaps.create({state,mapState,$,renderRows,renderDetail,syncUrlState,renderStateRows,renderStateDetail});
+  const {getMapView,updateFederalMap,updateStateMap,focusFederalFeature,focusStateFeature,renderFederalMap,renderStateMap,initMaps}=window.AtlasMaps.create({state,mapState,$,renderRows,renderDetail,syncUrlState,renderStateRows,renderStateDetail});
+  window.AtlasApp={getMapView};// read-only hook used by the browser smoke test
   function populateSelects(){
     $("federalYear").innerHTML=state.federal.map(e=>'<option value="'+e.year+'">'+esc(e.label)+'</option>').join("");
     $("federalYear").value=String(state.year);

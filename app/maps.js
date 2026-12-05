@@ -202,6 +202,7 @@
       renderMapLegend("stateMapLegend",state.stateRows,!!(vintage&&!vintage.proxy&&matched>0),state.stateTallyMode);
     }
     function focusFederalFeature(row){
+      if(typeof row==="string")row=state.rows.find(item=>item.code===row);
       if(!mapState.federalMap||!row)return;
       const entry=mapState.federalFeatures.find(item=>{
         const match=federalFeatureMatch(item.feature);
@@ -210,6 +211,7 @@
       if(entry&&entry.layer.getBounds)mapState.federalMap.fitBounds(entry.layer.getBounds(),{padding:[28,28],maxZoom:10});
     }
     function focusStateFeature(row){
+      if(typeof row==="string")row=state.stateRows.find(item=>item.code===row);
       if(!mapState.stateMap||!row)return;
       const entry=mapState.stateFeatures.find(item=>{
         const match=stateFeatureMatch(item.feature);
@@ -369,7 +371,13 @@
         '<span class="legend-muted">Colour indicates '+(mode==="party"?"individual party / winner category":"coalition")+'; unmatched polygons remain neutral.</span>';
     }
 
-    return {updateFederalMap,updateStateMap,focusFederalFeature,focusStateFeature,renderFederalMap,renderStateMap,initMaps};
+    function getMapView(kind){
+      const map=kind==='state'?mapState.stateMap:mapState.federalMap;
+      if(!map)return null;
+      const c=map.getCenter();
+      return {lat:c.lat,lng:c.lng,zoom:map.getZoom()};
+    }
+    return {getMapView,updateFederalMap,updateStateMap,focusFederalFeature,focusStateFeature,renderFederalMap,renderStateMap,initMaps};
   }
   root.AtlasMaps={create};
 })(window);
