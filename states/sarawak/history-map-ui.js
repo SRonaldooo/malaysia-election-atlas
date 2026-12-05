@@ -435,14 +435,27 @@
     });
   }
 
+  let boundaryManifestPromise = null;
+  // Local, hash-verified copies built by scripts/build_boundaries.py (no runtime third-party fetch).
+  async function localBoundaryUrl(vintage) {
+    boundaryManifestPromise = boundaryManifestPromise || fetch("../../data/boundaries/assets-manifest.json").then(response => {
+      if (!response.ok) throw new Error("Boundary manifest HTTP " + response.status);
+      return response.json();
+    });
+    const manifest = await boundaryManifestPromise;
+    const asset = manifest.assets && manifest.assets["sarawak_" + vintage + "_dun.topojson"];
+    if (!asset || !asset.file) throw new Error("No local Sarawak " + vintage + " DUN boundary asset");
+    return "../../data/boundaries/assets/" + asset.file;
+  }
+
   async function loadHistoricalBoundary(year, token) {
     const vintage = boundaryVintage(year);
-    const url = "https://lake.electiondata.my/maps/delimitations/sarawak_" + vintage + "_dun.geojson";
+    const url = await localBoundaryUrl(vintage);
     if (!historicalBoundaryCache.has(url)) {
-      const promise = fetch(url, { mode: "cors", cache: "force-cache" }).then(response => {
-        if (!response.ok) throw new Error("Boundary source HTTP " + response.status);
+      const promise = fetch(url).then(response => {
+        if (!response.ok) throw new Error("Boundary asset HTTP " + response.status);
         return response.json();
-      }).catch(error => {
+      }).then(payload => payload && payload.type === "Topology" ? window.AtlasTopoJSON.featureCollection(payload) : payload).catch(error => {
         historicalBoundaryCache.delete(url);
         throw error;
       });

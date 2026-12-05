@@ -45,3 +45,7 @@ Open `http://localhost:8000/states/sarawak/`.
 ## Attribution and licence
 
 The application code is MIT licensed. Imported election results and CC0 boundary files retain their original source attribution and licensing requirements.
+
+## Implementation notes
+
+`index.html` is a plain, reviewable static document (earlier versions decompressed a base64-gzip blob and patched it with string replacement at runtime; that mechanism has been removed). Leaflet and every boundary layer are served from this repository — `app/vendor/leaflet/` and the hash-verified assets in `data/boundaries/assets/` — so the page makes no third-party script or data requests apart from OpenStreetMap map tiles. `history-ui.js` and `history-map-ui.js` add the election-year selector and historical polygons.

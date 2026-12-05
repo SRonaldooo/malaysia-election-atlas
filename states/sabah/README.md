@@ -56,3 +56,7 @@ Open `http://localhost:8000/states/sabah/`.
 ## Attribution and licence
 
 This is an independent visualization. The application code is MIT licensed. Imported election datasets and CC0 boundary data retain their source attribution and licensing terms.
+
+## Implementation notes
+
+The page is split into `index.html`, `atlas.css` and `atlas.js` (previously all inline). Boundary layers come from the local hash-verified assets in `data/boundaries/assets/` via `data/boundaries/assets-manifest.json`; the page no longer fetches boundaries from a third-party host at runtime. Syntax-checked in CI and exercised by `scripts/smoke_test.cjs`.

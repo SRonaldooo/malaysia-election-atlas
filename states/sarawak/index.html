@@ -1,79 +1,1233 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a111b">
-  <title>Sarawak Election 2026 — DUN Atlas</title>
-  <style>
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a111b;color:#e8eef6;font:16px/1.5 system-ui,sans-serif;padding:24px}
-    main{max-width:620px;text-align:center;background:#111c29;border:1px solid #26384b;border-radius:18px;padding:30px}
-    h1{margin:0 0 10px;font-size:clamp(24px,5vw,36px)}p{color:#9cadbf;margin:8px 0}
-    .spin{width:26px;height:26px;border:3px solid #33485d;border-top-color:#8db9ff;border-radius:50%;margin:22px auto 0;animation:r .8s linear infinite}
-    @keyframes r{to{transform:rotate(360deg)}}#error{color:#ffb6a8;white-space:pre-wrap}
-  </style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sarawak Election 2026 — Interactive DUN Atlas</title>
+<link rel="stylesheet" href="../../app/vendor/leaflet/leaflet.css">
+<style>
+:root{--bg:#0a111b;--panel:#111c29;--panel2:#172536;--line:#26384b;--text:#e8eef6;--muted:#9cadbf;--accent:#8db9ff;--good:#20a679;--warn:#557da8;--shadow:0 18px 45px rgba(0,0,0,.25)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -5%,#1a2b40 0,transparent 36%),var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:24px clamp(16px,3vw,38px) 18px;border-bottom:1px solid var(--line);background:rgba(9,16,25,.72)}.eyebrow{color:#9db9d8;text-transform:uppercase;letter-spacing:.16em;font-size:10px;font-weight:800}.headerline{display:flex;gap:18px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}h1{font-size:clamp(25px,3.5vw,40px);line-height:1.07;letter-spacing:-.04em;margin:7px 0 5px}header p{margin:0;color:var(--muted);max-width:740px}.datepill{border:1px solid #3b536e;color:#c7d8ed;border-radius:999px;padding:7px 11px;font-size:12px;white-space:nowrap}
+.wrap{padding:20px clamp(12px,2vw,28px) 30px;max-width:1800px;margin:auto}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.stat{background:linear-gradient(145deg,#142233,#101a27);border:1px solid var(--line);border-radius:14px;padding:13px 15px;min-height:76px}.stat b{display:block;font-size:25px;letter-spacing:-.04em}.stat span{color:var(--muted);font-size:11px}.workspace{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(320px,.8fr);gap:14px;align-items:stretch}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}.maphead{padding:14px 16px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.maphead h2,.sidehead h2{font-size:15px;margin:0}.small{font-size:11px;color:var(--muted)}.tools{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}input,select{background:#0d1723;border:1px solid #34495f;color:var(--text);border-radius:9px;padding:10px 11px;min-width:0;outline:none;font:inherit}input:focus,select:focus{border-color:#83b1e8;box-shadow:0 0 0 3px #4f87c533}#search{flex:1 1 210px}#partyFilter{flex:0 1 170px}#statusFilter{flex:0 1 170px}.mapwrap{position:relative;background:#dbe4e8}#map{height:min(72vh,750px);min-height:490px;width:100%;background:#dce5e9}.legend{display:flex;gap:14px;flex-wrap:wrap;padding:10px 14px 13px;color:var(--muted);font-size:11px}.legend span{display:inline-flex;align-items:center;gap:6px}.swatch{width:11px;height:11px;border-radius:3px;display:inline-block;border:1px solid #ffffff66}.sidehead{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;border-bottom:1px solid var(--line)}.sidebody{padding:15px 16px}.empty{padding:32px 14px;text-align:center;color:var(--muted)}.seatcode{color:#a9c8ec;font-size:11px;letter-spacing:.12em;font-weight:800}.seatname{font-size:24px;line-height:1.15;letter-spacing:-.03em;margin:4px 0 10px}.status{display:inline-flex;align-items:center;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:750}.status.unopposed{background:#123d34;color:#7fe2bd;border:1px solid #226752}.status.contested{background:#182f49;color:#9ec9f8;border:1px solid #315a82}.meta{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 17px}.meta span{font-size:11px;color:#b4c3d3;background:#182738;border:1px solid #2b4055;padding:5px 8px;border-radius:7px}.candidate-list{display:grid;gap:8px}.candidate{display:flex;align-items:flex-start;gap:10px;background:#0e1925;border:1px solid #26394d;padding:11px;border-radius:11px}.party{flex:0 0 64px;text-align:center;border-radius:7px;padding:5px 4px;font-size:10px;font-weight:850;letter-spacing:.02em;color:white}.cname{font-weight:650;line-height:1.3}.csub{color:var(--muted);font-size:10px;margin-top:3px}.listhead{margin:20px 0 8px;font-size:11px;color:#9db5cd;text-transform:uppercase;letter-spacing:.12em;font-weight:800}.seatlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:44vh;overflow:auto;padding-right:3px}.seatrow{display:flex;align-items:center;gap:8px;text-align:left;background:#0d1723;border:1px solid #26394d;color:var(--text);border-radius:9px;padding:8px;cursor:pointer;min-width:0}.seatrow:hover,.seatrow.active{border-color:#8db9ff;background:#1a2b40}.seatrow .num{color:#a8c7e8;font-size:10px;font-weight:850;min-width:27px}.seatrow .n{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}.seatrow .mini{font-size:9px;color:var(--muted)}.foot{margin-top:15px;padding:15px 17px;border:1px solid var(--line);border-radius:14px;background:#0e1925;color:var(--muted);font-size:11px}.foot strong{color:#d6e3f1}.sources{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.sources a{color:#a9cfff;text-decoration:none;border-bottom:1px dotted #567696}.sources a:hover{color:white}.load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:22px;color:#33465a;background:rgba(232,239,242,.93);z-index:500;font-weight:650}.load.hidden{display:none}.leaflet-tooltip{border:0!important;border-radius:9px!important;background:#0c1825!important;color:#edf4fb!important;box-shadow:0 9px 28px #0005!important;padding:9px 11px!important}.leaflet-tooltip:before{border-top-color:#0c1825!important}.leaflet-control-attribution{font-size:9px!important}.leaflet-container{font:inherit}.seat-label{background:rgba(9,20,32,.83);border:1px solid #fff9;color:#fff;border-radius:5px;padding:1px 3px;font-size:8px;font-weight:800;white-space:nowrap;box-shadow:0 1px 3px #0006}.leaflet-control-zoom a{background:#0e1b29!important;color:#e9f2fc!important;border-color:#32485e!important}
+@media(max-width:1050px){.workspace{grid-template-columns:1fr}.sidepanel{display:grid;grid-template-columns:1fr 1fr}.sidehead{grid-column:1/-1}.sidebody{border-right:1px solid var(--line)}.seatlist{max-height:480px}}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}#map{min-height:430px;height:55vh}.sidepanel{display:block}.sidebody{border-right:0}.seatlist{grid-template-columns:repeat(2,minmax(0,1fr));max-height:380px}.maphead{align-items:flex-start}}
+@media(max-width:390px){.seatlist{grid-template-columns:1fr}.stat b{font-size:22px}}
+</style>
 </head>
 <body>
-  <main>
-    <h1>Sarawak Election 2026</h1>
-    <p id="message">Loading the interactive DUN atlas…</p>
-    <div class="spin" id="spinner"></div>
-    <p id="error"></p>
-  </main>
-  <script>
-    (async function () {
-      const message = document.getElementById("message");
-      const spinner = document.getElementById("spinner");
-      const error = document.getElementById("error");
-      try {
-        if (!("DecompressionStream" in window)) {
-          throw new Error("This browser does not support gzip decompression. Please use a recent version of Firefox, Chrome, or Edge.");
-        }
-        const response = await fetch("./atlas.gz.b64", { cache: "no-store" });
-        if (!response.ok) throw new Error("Could not retrieve atlas data (HTTP " + response.status + ").");
-        const encoded = (await response.text()).trim();
-        const binary = atob(encoded);
-        const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-        const html = await new Response(stream).text();
-        if (!html.startsWith("<!doctype html>")) throw new Error("The atlas payload did not decode correctly.");
-        const oldTiles = "L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'&copy; OpenStreetMap &copy; CARTO'}).addTo(map);";
-        const newTiles = `L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'}).addTo(map);`;
-        const patchedHtml = html.replace(oldTiles, newTiles);
-        if (patchedHtml === html) throw new Error("Could not find the old CARTO basemap declaration in the atlas payload.");
-        const stateMarker = "const state={party:'ALL',status:'ALL',query:'',selected:null,features:new Map(),layer:null,labels:null,geojson:null};";
-        const stateReplacement = "const state={party:'ALL',status:'ALL',query:'',selected:null,features:new Map(),layer:null,labels:null,geojson:null,mapYear:'2026'};";
-        if (!patchedHtml.includes(stateMarker)) throw new Error("Could not find the map state declaration needed for election-year mode.");
-        let yearReadyHtml = patchedHtml.replace(stateMarker, stateReplacement);
-        const mapMarker = "const map=L.map('map',{preferCanvas:true,zoomControl:true,scrollWheelZoom:true}).setView([2.9,113.5],6);";
-        const mapContextLine = mapMarker + "window.__sarawakMapContext={state,map,byCode,styleFor};";
-        if (!yearReadyHtml.includes(mapMarker)) throw new Error("Could not expose the map context for the historical year selector.");
-        yearReadyHtml = yearReadyHtml.replace(mapMarker, mapContextLine);
-        const oldStyle = "function styleFor(feature){const code=feature.properties.__code;const s=byCode[code];const ok=matches(s);return{color:code===state.selected?'#071521':'#f7fbff',weight:code===state.selected?3:1.1,opacity:ok?1:.25,fillColor:baseColor(s),fillOpacity:ok?.78:.12};}";
-        const newStyle = "function styleFor(feature){const code=feature.properties.__code;const s=byCode[code];if(state.mapYear&&state.mapYear!=='2026'&&window.__sarawakHistoryColor){return{color:code===state.selected?'#071521':'#f7fbff',weight:code===state.selected?3:1.1,opacity:1,fillColor:window.__sarawakHistoryColor(code,state.mapYear),fillOpacity:.78};}const ok=matches(s);return{color:code===state.selected?'#071521':'#f7fbff',weight:code===state.selected?3:1.1,opacity:ok?1:.25,fillColor:baseColor(s),fillOpacity:ok?.78:.12};}";
-        if (!yearReadyHtml.includes(oldStyle)) throw new Error("Could not find the map styling function needed for election-year mode.");
-        yearReadyHtml = yearReadyHtml.replace(oldStyle, newStyle);
-        const tooltipMarker = "function tooltipHTML(s){const st=statusOf(s);";
-        const tooltipReplacement = "function tooltipHTML(s){if(state.mapYear&&state.mapYear!=='2026'&&window.__sarawakHistoryTooltip)return window.__sarawakHistoryTooltip(String(s.code).padStart(2,'0'),state.mapYear);const st=statusOf(s);";
-        if (!yearReadyHtml.includes(tooltipMarker)) throw new Error("Could not find the map tooltip function needed for election-year mode.");
-        yearReadyHtml = yearReadyHtml.replace(tooltipMarker, tooltipReplacement);
-        const tooltipBind = "layer.bindTooltip(tooltipHTML(s),{sticky:true,direction:'auto',opacity:.98});";
-        const tooltipBindDynamic = "layer.bindTooltip(()=>tooltipHTML(s),{sticky:true,direction:'auto',opacity:.98});";
-        if (!yearReadyHtml.includes(tooltipBind)) throw new Error("Could not find tooltip binding for historical year updates.");
-        yearReadyHtml = yearReadyHtml.replace(tooltipBind, tooltipBindDynamic);
-        const historyScript = '<script src="./history-ui.js?v=20261129-historical-boundaries3"></scr' + 'ipt>';
-        const historyMapScript = '<script src="./history-map-ui.js?v=20261129-historical-boundaries3"></scr' + 'ipt>';
-        const enhancedHtml = yearReadyHtml.replace("</body>", historyScript + historyMapScript + "</body>");
-        if (enhancedHtml === yearReadyHtml) throw new Error("Could not find the atlas body end for the historical detail and map controls.");
-        document.open();
-        document.write(enhancedHtml);
-        document.close();
-      } catch (err) {
-        spinner.style.display = "none";
-        message.textContent = "The atlas could not be loaded.";
-        error.textContent = err && err.message ? err.message : String(err);
+<header><div class="eyebrow">13th Sarawak State Election · 2026</div><div class="headerline"><div><h1>Sarawak DUN Atlas</h1><p>Explore all 82 state constituencies. Hover for a quick read; click a constituency to see every confirmed nominee.</p></div><div class="datepill">Nomination snapshot · 28 Nov 2026</div></div></header>
+<main class="wrap">
+<section class="stats" aria-label="Election summary">
+ <div class="stat"><b>82</b><span>DUN constituencies</span></div><div class="stat"><b>168</b><span>confirmed candidates</span></div><div class="stat"><b>29</b><span>GPS returned unopposed</span></div><div class="stat"><b>53</b><span>constituencies going to the polls</span></div>
+</section>
+<section class="workspace">
+ <div class="panel">
+  <div class="maphead"><div><h2>Constituency boundary map</h2><div class="small">Select a polygon to open the candidate panel</div></div><div class="small" id="mapStatus">Loading 82 boundaries…</div></div>
+  <div class="tools"><input id="search" type="search" placeholder="Search seat or candidate…" aria-label="Search seats or candidates"><select id="partyFilter" aria-label="Filter by party"><option value="ALL">All parties</option><option>GPS</option><option>PBDS</option><option>PBK</option><option>DAP</option><option>PBM</option><option>ASPIRASI</option><option value="BEBAS">Independent</option></select><select id="statusFilter" aria-label="Filter by contest status"><option value="ALL">All seat statuses</option><option value="UNOPPOSED">Returned unopposed</option><option value="CONTESTED">Contested</option></select></div>
+  <div class="mapwrap"><div id="map" role="application" aria-label="Interactive map of Sarawak state constituencies"></div><div class="load" id="loadMsg">Loading constituency boundaries from the 2015 delimitation dataset…</div></div>
+  <div class="legend"><span><i class="swatch" style="background:#16866c"></i> Returned unopposed</span><span><i class="swatch" style="background:#4f789e"></i> Contested</span><span><i class="swatch" style="background:#b7c2cc"></i> No match for selected filter</span><span>Hover = preview · Click = details</span></div>
+ </div>
+ <aside class="panel sidepanel">
+  <div class="sidehead"><div><h2>Constituency details</h2><div class="small">Candidate list from nomination records</div></div><span class="small" id="seatCount">82 seats</span></div>
+  <div class="sidebody" id="detail"><div class="empty"><div style="font-size:28px;margin-bottom:8px">⌖</div><strong style="color:#d9e6f4">Choose a constituency</strong><br>Click any mapped seat or use the search/list below.</div></div>
+  <div class="sidebody"><div class="listhead" style="margin-top:0">Constituency index <span id="listCount"></span></div><div class="seatlist" id="seatList"></div></div>
+ </aside>
+</section>
+<div class="foot"><strong>Data notes</strong><br>Candidate names and party labels are transcribed from the Bernama / SPR nomination dashboard after nominations closed on 28 November 2026. A single GPS nominee is labelled “returned unopposed”; the other seats are marked contested. This is a nomination snapshot, not election results. Boundaries use the 2015 delimitation (82-seat layout), which remains the applicable 82-seat configuration; the 2026 redelineation first-display dataset has 99 proposed features and is not used here. Boundary geometries are indicative map boundaries and should not be treated as cadastral lines.<div class="sources"><a href="https://election.bernama.com/prn/sarawak/2026/penamaan/?detail=candidates&lang=en" target="_blank" rel="noopener">Bernama / SPR candidate dashboard</a><a href="https://electiondata.my/data-catalogue/sarawak-2015-dun/" target="_blank" rel="noopener">2015 DUN boundary dataset (82 features)</a><a href="https://electiondata.my/data-catalogue/sarawak-2026-dun/" target="_blank" rel="noopener">2026 proposed redelineation (99 features)</a><a href="https://www.tindakmalaysia.org/sarawak-election-site" target="_blank" rel="noopener">Tindak Malaysia map notes</a><a href="https://spr.gov.my/wp-content/uploads/2026/11/LAMPIRAN-D_SENARAI-PARLIMEN-DUN-SARAWAK.pdf" target="_blank" rel="noopener">SPR list of Sarawak DUN seats</a></div>
+</div>
+</main>
+<script src="../../app/vendor/leaflet/leaflet.js"></script>
+<script src="../../app/topojson.js"></script>
+<script>
+const SEATS = [
+  {
+    "code": 1,
+    "seat": "Opar",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Billy Anak Sujang"
+      },
+      {
+        "party": "PBDS",
+        "name": "Bayang Ak Teron"
+      },
+      {
+        "party": "ASPIRASI",
+        "name": "Jileng Anak Kion"
+      },
+      {
+        "party": "DAP",
+        "name": "Lim Nee Kon"
       }
-    })();
-  </script>
-</body>
-</html>
+    ]
+  },
+  {
+    "code": 2,
+    "seat": "Tasik Biru",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Henry @ Harry Anak Jinep"
+      },
+      {
+        "party": "PBDS",
+        "name": "Jani Anak Unggu"
+      }
+    ]
+  },
+  {
+    "code": 3,
+    "seat": "Tanjong Datu",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Azizul Annuar Bin Adenan"
+      }
+    ]
+  },
+  {
+    "code": 4,
+    "seat": "Pantai Damai",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Abdul Rahman Bin Junaidi"
+      }
+    ]
+  },
+  {
+    "code": 5,
+    "seat": "Demak Laut",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Hazland Bin Abg Hipni"
+      }
+    ]
+  },
+  {
+    "code": 6,
+    "seat": "Tupong",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Fazzrudin Bin Abdul Rahman"
+      }
+    ]
+  },
+  {
+    "code": 7,
+    "seat": "Samariang",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Sharifah Hasidah Bt Sayeed Aman Ghazali"
+      }
+    ]
+  },
+  {
+    "code": 8,
+    "seat": "Satok",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Ibrahim Bin Baki"
+      }
+    ]
+  },
+  {
+    "code": 9,
+    "seat": "Padungan",
+    "candidates": [
+      {
+        "party": "PBK",
+        "name": "Chhan Cheng Kiat"
+      },
+      {
+        "party": "GPS",
+        "name": "Wung Duk Ying"
+      },
+      {
+        "party": "DAP",
+        "name": "Michael Kong Feng Nian"
+      }
+    ]
+  },
+  {
+    "code": 10,
+    "seat": "Pending",
+    "candidates": [
+      {
+        "party": "PBK",
+        "name": "Tiong Ing Neng"
+      },
+      {
+        "party": "DAP",
+        "name": "Violet Yong Wui Wui"
+      },
+      {
+        "party": "GPS",
+        "name": "Wee Hong Seng"
+      }
+    ]
+  },
+  {
+    "code": 11,
+    "seat": "Batu Lintang",
+    "candidates": [
+      {
+        "party": "BEBAS",
+        "name": "Peter Anak Jaban"
+      },
+      {
+        "party": "GPS",
+        "name": "See Chee How"
+      },
+      {
+        "party": "PBK",
+        "name": "Voon Lee Shan"
+      },
+      {
+        "party": "DAP",
+        "name": "Kelvin Yii Lee Wuen"
+      }
+    ]
+  },
+  {
+    "code": 12,
+    "seat": "Kota Sentosa",
+    "candidates": [
+      {
+        "party": "PBK",
+        "name": "Lue Cheng Hing"
+      },
+      {
+        "party": "GPS",
+        "name": "Yap Yau Sin"
+      },
+      {
+        "party": "DAP",
+        "name": "Chong Chieng Jen"
+      }
+    ]
+  },
+  {
+    "code": 13,
+    "seat": "Batu Kitang",
+    "candidates": [
+      {
+        "party": "DAP",
+        "name": "Soo Tien Ren"
+      },
+      {
+        "party": "GPS",
+        "name": "Lo Khere Chiang"
+      }
+    ]
+  },
+  {
+    "code": 14,
+    "seat": "Batu Kawah",
+    "candidates": [
+      {
+        "party": "DAP",
+        "name": "Sim Kiat Leng"
+      },
+      {
+        "party": "GPS",
+        "name": "Sim Kui Hian"
+      }
+    ]
+  },
+  {
+    "code": 15,
+    "seat": "Asajaya",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Abd Karim Rahman Hamzah"
+      }
+    ]
+  },
+  {
+    "code": 16,
+    "seat": "Muara Tuang",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Dayang Nurfizawati Binti Abang Abdul Karim"
+      }
+    ]
+  },
+  {
+    "code": 17,
+    "seat": "Stakan",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Hamzah Bin Brahim"
+      },
+      {
+        "party": "PBK",
+        "name": "Atet Anak Dego"
+      }
+    ]
+  },
+  {
+    "code": 18,
+    "seat": "Serembu",
+    "candidates": [
+      {
+        "party": "PBDS",
+        "name": "Bego Anak Sepop @ Bego Anak Sapok"
+      },
+      {
+        "party": "GPS",
+        "name": "Miro Anak Simuh"
+      },
+      {
+        "party": "PBK",
+        "name": "Michael Thomas Anak Ason"
+      }
+    ]
+  },
+  {
+    "code": 19,
+    "seat": "Mambong",
+    "candidates": [
+      {
+        "party": "PBDS",
+        "name": "Sanjan Anak Daik"
+      },
+      {
+        "party": "PBM",
+        "name": "Diog Anak Dios"
+      },
+      {
+        "party": "PBK",
+        "name": "Rangen Anak Jamang"
+      },
+      {
+        "party": "GPS",
+        "name": "Jerip Anak Susil"
+      }
+    ]
+  },
+  {
+    "code": 20,
+    "seat": "Tarat",
+    "candidates": [
+      {
+        "party": "PBDS",
+        "name": "Lebanon Anak Ero"
+      },
+      {
+        "party": "GPS",
+        "name": "Roland Sagah Wee Inn"
+      }
+    ]
+  },
+  {
+    "code": 21,
+    "seat": "Tebedu",
+    "candidates": [
+      {
+        "party": "BEBAS",
+        "name": "Roland Anak Bangu"
+      },
+      {
+        "party": "PBK",
+        "name": "Anselm Anak Diye"
+      },
+      {
+        "party": "GPS",
+        "name": "Simon Sinang @ Sinang Anak Bada"
+      },
+      {
+        "party": "PBDS",
+        "name": "Kembi Anak Rigong"
+      }
+    ]
+  },
+  {
+    "code": 22,
+    "seat": "Kedup",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Maclaine Ben @ Martin Ben"
+      },
+      {
+        "party": "PBK",
+        "name": "Stephen Anak Sungan"
+      },
+      {
+        "party": "PBDS",
+        "name": "Amis Anak Kuntet"
+      }
+    ]
+  },
+  {
+    "code": 23,
+    "seat": "Bukit Semuja",
+    "candidates": [
+      {
+        "party": "PBK",
+        "name": "Dominic Dado Anak Sagin"
+      },
+      {
+        "party": "GPS",
+        "name": "John Anak Ilus"
+      },
+      {
+        "party": "PBDS",
+        "name": "Joannes Anak Ruba"
+      }
+    ]
+  },
+  {
+    "code": 24,
+    "seat": "Sadong Jaya",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Aidel Bin Lariwoo"
+      }
+    ]
+  },
+  {
+    "code": 25,
+    "seat": "Simunjan",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Yussuf Bin Chik"
+      }
+    ]
+  },
+  {
+    "code": 26,
+    "seat": "Gedong",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Abg Abd Rahman Zohari Bin Abg Openg"
+      }
+    ]
+  },
+  {
+    "code": 27,
+    "seat": "Sebuyau",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Julaihi Bin Narawi"
+      }
+    ]
+  },
+  {
+    "code": 28,
+    "seat": "Lingga",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Dayang Noorazah Bte Awang Sohor"
+      }
+    ]
+  },
+  {
+    "code": 29,
+    "seat": "Beting Maro",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Awg Nashfarini Bin Awg Sarbini"
+      }
+    ]
+  },
+  {
+    "code": 30,
+    "seat": "Balai Ringin",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Snowdan Lawan"
+      },
+      {
+        "party": "PBDS",
+        "name": "Petrus Anak Simon Awan"
+      }
+    ]
+  },
+  {
+    "code": 31,
+    "seat": "Bukit Begunan",
+    "candidates": [
+      {
+        "party": "PBDS",
+        "name": "Jimmy Anak Uding"
+      },
+      {
+        "party": "BEBAS",
+        "name": "Mohd Melintang Bin Abdullah"
+      },
+      {
+        "party": "GPS",
+        "name": "Mong Anak Dagang"
+      }
+    ]
+  },
+  {
+    "code": 32,
+    "seat": "Simanggang",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Leonard Libau Anak Anol"
+      },
+      {
+        "party": "BEBAS",
+        "name": "Walsin @ Wilson Anak Entabang"
+      },
+      {
+        "party": "PBK",
+        "name": "Peli Anak Aron"
+      }
+    ]
+  },
+  {
+    "code": 33,
+    "seat": "Engkilili",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Johnichal Rayong Anak Ngipa"
+      }
+    ]
+  },
+  {
+    "code": 34,
+    "seat": "Batang Ai",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Malcolm Mussen Anak Lamoh"
+      },
+      {
+        "party": "PBM",
+        "name": "John Linang Anak Mereejon"
+      }
+    ]
+  },
+  {
+    "code": 35,
+    "seat": "Saribas",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Ricky @ Mohammad Razi Bin Sitam"
+      }
+    ]
+  },
+  {
+    "code": 36,
+    "seat": "Layar",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Gerald Rentap Jabu"
+      }
+    ]
+  },
+  {
+    "code": 37,
+    "seat": "Bukit Saban",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Douglas Uggah Embas"
+      }
+    ]
+  },
+  {
+    "code": 38,
+    "seat": "Kalaka",
+    "candidates": [
+      {
+        "party": "PBDS",
+        "name": "Muhammad Syafiq Thomas Bin Abdullah"
+      },
+      {
+        "party": "GPS",
+        "name": "Mohamad Bin Duri"
+      }
+    ]
+  },
+  {
+    "code": 39,
+    "seat": "Krian",
+    "candidates": [
+      {
+        "party": "BEBAS",
+        "name": "Empati Anak Ningkan"
+      },
+      {
+        "party": "PBDS",
+        "name": "John Antau Anak Linggang"
+      },
+      {
+        "party": "GPS",
+        "name": "Friday Anak Belik"
+      },
+      {
+        "party": "BEBAS",
+        "name": "Edmund Uda Anak Maleng"
+      }
+    ]
+  },
+  {
+    "code": 40,
+    "seat": "Kabong",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Nor-E-Fadzwie Bin Salleh"
+      },
+      {
+        "party": "PBDS",
+        "name": "Belitang Anak Abeng"
+      }
+    ]
+  },
+  {
+    "code": 41,
+    "seat": "Kuala Rajang",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Talif @ Len Bin Salleh"
+      }
+    ]
+  },
+  {
+    "code": 42,
+    "seat": "Semop",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Abdullah Bin Saidol"
+      }
+    ]
+  },
+  {
+    "code": 43,
+    "seat": "Daro",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Safiee Bin Ahmad"
+      }
+    ]
+  },
+  {
+    "code": 44,
+    "seat": "Jemoreng",
+    "candidates": [
+      {
+        "party": "BEBAS",
+        "name": "Arshad Bin Mostapa"
+      },
+      {
+        "party": "BEBAS",
+        "name": "Abdul Hamid @ Abdul Razak Bin Siong"
+      },
+      {
+        "party": "GPS",
+        "name": "Juanda Bin Jaya"
+      }
+    ]
+  },
+  {
+    "code": 45,
+    "seat": "Repok",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Huang Tiong Sii"
+      }
+    ]
+  },
+  {
+    "code": 46,
+    "seat": "Meradong",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Ding Kuong Hiing"
+      },
+      {
+        "party": "DAP",
+        "name": "Roderick Wong Siew Lead"
+      }
+    ]
+  },
+  {
+    "code": 47,
+    "seat": "Pakan",
+    "candidates": [
+      {
+        "party": "BEBAS",
+        "name": "Yee Chin Kui"
+      },
+      {
+        "party": "GPS",
+        "name": "William Ikom"
+      },
+      {
+        "party": "BEBAS",
+        "name": "Jamal Bin Abdullah @ Tedong Anak Gunda"
+      }
+    ]
+  },
+  {
+    "code": 48,
+    "seat": "Meluan",
+    "candidates": [
+      {
+        "party": "BEBAS",
+        "name": "Aren Anak Sempurai"
+      },
+      {
+        "party": "GPS",
+        "name": "Rolland Duat Anak Jubin"
+      }
+    ]
+  },
+  {
+    "code": 49,
+    "seat": "Ngemah",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Alexander Donald"
+      },
+      {
+        "party": "BEBAS",
+        "name": "Anyi Anak Jana"
+      },
+      {
+        "party": "PBDS",
+        "name": "Tedwin Anak Beti"
+      }
+    ]
+  },
+  {
+    "code": 50,
+    "seat": "Machan",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Allan Siden Gramong"
+      },
+      {
+        "party": "PBDS",
+        "name": "Satia Anak Brain"
+      }
+    ]
+  },
+  {
+    "code": 51,
+    "seat": "Bukit Assek",
+    "candidates": [
+      {
+        "party": "BEBAS",
+        "name": "Thomas Kiew Heng Yew"
+      },
+      {
+        "party": "DAP",
+        "name": "Chiew Sung Ngie"
+      },
+      {
+        "party": "PBK",
+        "name": "Yii Ming Ching"
+      },
+      {
+        "party": "GPS",
+        "name": "Chieng Jin Ek"
+      }
+    ]
+  },
+  {
+    "code": 52,
+    "seat": "Dudong",
+    "candidates": [
+      {
+        "party": "PBDS",
+        "name": "Stanley Pua Anak Api @ Japang"
+      },
+      {
+        "party": "GPS",
+        "name": "Tiong King Sing"
+      }
+    ]
+  },
+  {
+    "code": 53,
+    "seat": "Bawang Assan",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Kevin Lau Kor Jie"
+      },
+      {
+        "party": "DAP",
+        "name": "Alice Lau Kiong Yieng"
+      }
+    ]
+  },
+  {
+    "code": 54,
+    "seat": "Pelawan",
+    "candidates": [
+      {
+        "party": "PBK",
+        "name": "Priscilla Lau"
+      },
+      {
+        "party": "GPS",
+        "name": "Michael Tiang Ming Tee"
+      },
+      {
+        "party": "DAP",
+        "name": "Irene Wong Lee Ting"
+      }
+    ]
+  },
+  {
+    "code": 55,
+    "seat": "Nangka",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Annuar Bin Rapa'ee"
+      },
+      {
+        "party": "BEBAS",
+        "name": "Tiong Ing Tung"
+      },
+      {
+        "party": "BEBAS",
+        "name": "Kho Mung Ming"
+      },
+      {
+        "party": "BEBAS",
+        "name": "Tieh Sing Ming"
+      }
+    ]
+  },
+  {
+    "code": 56,
+    "seat": "Dalat",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Fatimah Binti Abdullah @ Ting Sai Ming"
+      }
+    ]
+  },
+  {
+    "code": 57,
+    "seat": "Tellian",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Royston Bin Valentine"
+      }
+    ]
+  },
+  {
+    "code": 58,
+    "seat": "Balingian",
+    "candidates": [
+      {
+        "party": "PBDS",
+        "name": "Timah Anak Unchat"
+      },
+      {
+        "party": "GPS",
+        "name": "Abdul Yakub Bin Arbi"
+      }
+    ]
+  },
+  {
+    "code": 59,
+    "seat": "Tamin",
+    "candidates": [
+      {
+        "party": "PBDS",
+        "name": "Anthony Didy Anak Entawamat"
+      },
+      {
+        "party": "GPS",
+        "name": "Christopher Gira @ Gira Anak Sambang"
+      }
+    ]
+  },
+  {
+    "code": 60,
+    "seat": "Kakus",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "John Sikie Anak Tayai"
+      },
+      {
+        "party": "PBDS",
+        "name": "John Brian Anthony Anak Jeremy Guang"
+      }
+    ]
+  },
+  {
+    "code": 61,
+    "seat": "Pelagus",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Cerisologo Anak Sabut"
+      },
+      {
+        "party": "PBM",
+        "name": "Larry Soon @ Larry Sng Wei Shien"
+      }
+    ]
+  },
+  {
+    "code": 62,
+    "seat": "Katibas",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Lidam Anak Assan"
+      }
+    ]
+  },
+  {
+    "code": 63,
+    "seat": "Bukit Goram",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Jefferson Jamit Anak Unyat"
+      }
+    ]
+  },
+  {
+    "code": 64,
+    "seat": "Baleh",
+    "candidates": [
+      {
+        "party": "PBDS",
+        "name": "Leighton Anak Manjah"
+      },
+      {
+        "party": "GPS",
+        "name": "Nicholas Kudi Anak Jantai"
+      }
+    ]
+  },
+  {
+    "code": 65,
+    "seat": "Belaga",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Liwan Lagang"
+      },
+      {
+        "party": "PBDS",
+        "name": "Richard Saging"
+      }
+    ]
+  },
+  {
+    "code": 66,
+    "seat": "Murum",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Kennedy Chukpai Ugon"
+      },
+      {
+        "party": "PBDS",
+        "name": "Ghosten Wan Imang"
+      }
+    ]
+  },
+  {
+    "code": 67,
+    "seat": "Jepak",
+    "candidates": [
+      {
+        "party": "BEBAS",
+        "name": "Abdul Jalil Bin Bujang"
+      },
+      {
+        "party": "GPS",
+        "name": "Iskandar Bin Turkee"
+      }
+    ]
+  },
+  {
+    "code": 68,
+    "seat": "Tanjong Batu",
+    "candidates": [
+      {
+        "party": "DAP",
+        "name": "Chiew Chan Yew"
+      },
+      {
+        "party": "GPS",
+        "name": "Pang Leong Ming"
+      }
+    ]
+  },
+  {
+    "code": 69,
+    "seat": "Kemena",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Stephen Rundi Anak Utom"
+      },
+      {
+        "party": "PBDS",
+        "name": "Bernard Tahim Anak Bael"
+      }
+    ]
+  },
+  {
+    "code": 70,
+    "seat": "Samalaju",
+    "candidates": [
+      {
+        "party": "PBDS",
+        "name": "Baba Anak Emperan"
+      },
+      {
+        "party": "GPS",
+        "name": "Majang Anak Renggi"
+      },
+      {
+        "party": "PBK",
+        "name": "Simon Petrus Anak Nyandang"
+      }
+    ]
+  },
+  {
+    "code": 71,
+    "seat": "Bekenu",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Nurfatin Syafawani Binti Tahamat"
+      }
+    ]
+  },
+  {
+    "code": 72,
+    "seat": "Lambir",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Ripin Bin Lamat"
+      }
+    ]
+  },
+  {
+    "code": 73,
+    "seat": "Piasau",
+    "candidates": [
+      {
+        "party": "PBK",
+        "name": "Chung Siew Yen"
+      },
+      {
+        "party": "GPS",
+        "name": "Sebastian Ting Chiew Yew"
+      }
+    ]
+  },
+  {
+    "code": 74,
+    "seat": "Pujut",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Yii Siew Sang"
+      },
+      {
+        "party": "DAP",
+        "name": "Voon Kai Foo"
+      },
+      {
+        "party": "PBK",
+        "name": "Leslie Ting Siong Ngiap"
+      }
+    ]
+  },
+  {
+    "code": 75,
+    "seat": "Senadin",
+    "candidates": [
+      {
+        "party": "PBK",
+        "name": "Ngieng Sheng Chung"
+      },
+      {
+        "party": "DAP",
+        "name": "Alan Ling Sie Kiong"
+      },
+      {
+        "party": "BEBAS",
+        "name": "Tibin Anak Sidu"
+      },
+      {
+        "party": "GPS",
+        "name": "Lee Kim Sin @ Lee Kim Shin"
+      }
+    ]
+  },
+  {
+    "code": 76,
+    "seat": "Marudi",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Penguang Anak Manggil"
+      },
+      {
+        "party": "PBDS",
+        "name": "Jesica Sim"
+      }
+    ]
+  },
+  {
+    "code": 77,
+    "seat": "Telang Usan",
+    "candidates": [
+      {
+        "party": "BEBAS",
+        "name": "Tommy Raymond Jok"
+      },
+      {
+        "party": "GPS",
+        "name": "Dennis Ngau"
+      },
+      {
+        "party": "BEBAS",
+        "name": "George Laeng"
+      },
+      {
+        "party": "PBDS",
+        "name": "Miri Janging @ Mary Jangin"
+      }
+    ]
+  },
+  {
+    "code": 78,
+    "seat": "Mulu",
+    "candidates": [
+      {
+        "party": "BEBAS",
+        "name": "Boyce Ngau Anyi"
+      },
+      {
+        "party": "PBDS",
+        "name": "Damien Epoi Julie"
+      },
+      {
+        "party": "GPS",
+        "name": "Gerawat Gala"
+      }
+    ]
+  },
+  {
+    "code": 79,
+    "seat": "Bukit Kota",
+    "candidates": [
+      {
+        "party": "BEBAS",
+        "name": "Ali Bin Abdullah"
+      },
+      {
+        "party": "GPS",
+        "name": "Abdul Rahman Bin Ismail"
+      }
+    ]
+  },
+  {
+    "code": 80,
+    "seat": "Batu Danau",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Jack Anak Liam"
+      },
+      {
+        "party": "PBDS",
+        "name": "Peri Anak Lusong"
+      }
+    ]
+  },
+  {
+    "code": 81,
+    "seat": "Ba'Kelalan",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Baru Bian"
+      },
+      {
+        "party": "PBDS",
+        "name": "Pita Asut @ Peter Asut"
+      }
+    ]
+  },
+  {
+    "code": 82,
+    "seat": "Bukit Sari",
+    "candidates": [
+      {
+        "party": "GPS",
+        "name": "Tengah B.Ali Hassin @ Tengah B.Ali Hasan"
+      }
+    ]
+  }
+];
+const byCode = Object.fromEntries(SEATS.map(s=>[String(s.code).padStart(2,'0'),s]));
+const colors={GPS:'#217a5b',PBDS:'#7d5bb8',PBK:'#bb7b32',DAP:'#2379b8',PBM:'#9a596d',ASPIRASI:'#9a8a35',BEBAS:'#687789'};
+const partyNames={GPS:'GPS',PBDS:'PBDS',PBK:'PBK',DAP:'DAP',PBM:'PBM',ASPIRASI:'ASPIRASI',BEBAS:'Independent'};
+const state={party:'ALL',status:'ALL',query:'',selected:null,features:new Map(),layer:null,labels:null,geojson:null,mapYear:'2026'};
+const map=L.map('map',{preferCanvas:true,zoomControl:true,scrollWheelZoom:true}).setView([2.9,113.5],6);window.__sarawakMapContext={state,map,byCode,styleFor};
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'}).addTo(map);
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function statusOf(s){return s.candidates.length===1?'UNOPPOSED':'CONTESTED';}
+function codeFromFeature(f){const p=f.properties||{};const vals=[p.code_dun,p.dun,p.DUN,p.dun_code,p.DUN_CODE,p.seat_code,p.name,p.NAME,p.constituency,p.NAMA_DUN,...Object.values(p)];for(const v of vals){if(v===null||v===undefined)continue;const m=String(v).match(/(?:^|\b)N\s*\.?\s*(\d{1,2})\b/i);if(m){const c=m[1].padStart(2,'0');if(byCode[c])return c;}}const nm=Object.values(p).map(String).join(' ').toLowerCase();for(const s of SEATS){if(nm.includes(s.seat.toLowerCase()))return String(s.code).padStart(2,'0');}return null;}
+function matches(s){const status=statusOf(s);if(state.status!=='ALL'&&state.status!==status)return false;if(state.party!=='ALL'&&!s.candidates.some(c=>c.party===state.party))return false;if(state.query){const hay=[`N${String(s.code).padStart(2,'0')}`,s.seat,...s.candidates.flatMap(c=>[c.name,c.party,partyNames[c.party]])].join(' ').toLowerCase();if(!hay.includes(state.query))return false;}return true;}
+function baseColor(s){if(state.party!=='ALL'){return s.candidates.some(c=>c.party===state.party)?colors[state.party]:'#b7c2cc';}return statusOf(s)==='UNOPPOSED'?'#16866c':'#4f789e';}
+function styleFor(feature){const code=feature.properties.__code;const s=byCode[code];if(state.mapYear&&state.mapYear!=='2026'&&window.__sarawakHistoryColor){return{color:code===state.selected?'#071521':'#f7fbff',weight:code===state.selected?3:1.1,opacity:1,fillColor:window.__sarawakHistoryColor(code,state.mapYear),fillOpacity:.78};}const ok=matches(s);return{color:code===state.selected?'#071521':'#f7fbff',weight:code===state.selected?3:1.1,opacity:ok?1:.25,fillColor:baseColor(s),fillOpacity:ok?.78:.12};}
+function tooltipHTML(s){if(state.mapYear&&state.mapYear!=='2026'&&window.__sarawakHistoryTooltip)return window.__sarawakHistoryTooltip(String(s.code).padStart(2,'0'),state.mapYear);const st=statusOf(s);const preview=s.candidates.slice(0,2).map(c=>`${esc(c.party)} · ${esc(c.name)}`).join('<br>');return `<div style="font-weight:800;color:#a9cfff">N${String(s.code).padStart(2,'0')} ${esc(s.seat)}</div><div style="font-size:10px;color:#aabacc;margin:2px 0 5px">${st==='UNOPPOSED'?'Returned unopposed':'Contested · '+s.candidates.length+' candidates'}</div><div style="font-size:11px">${preview}${s.candidates.length>2?'<br>… and '+(s.candidates.length-2)+' more':''}</div>`;}
+function showSeat(code,zoom=true){const s=byCode[code];if(!s)return;state.selected=code;const st=statusOf(s);$('detail').innerHTML=`<div class="seatcode">N${String(s.code).padStart(2,'0')} · SARAWAK DUN</div><div class="seatname">${esc(s.seat)}</div><span class="status ${st==='UNOPPOSED'?'unopposed':'contested'}">${st==='UNOPPOSED'?'Returned unopposed':'Contested · '+s.candidates.length+' candidates'}</span><div class="meta"><span>${s.candidates.length} nominee${s.candidates.length===1?'':'s'}</span><span>${s.candidates.filter(c=>c.party==='GPS').length?'GPS candidate listed':''}</span></div><div class="listhead">Confirmed nominees</div><div class="candidate-list">${s.candidates.map(c=>`<div class="candidate"><span class="party" style="background:${colors[c.party]||'#687789'}">${esc(c.party==='BEBAS'?'IND.':c.party)}</span><div><div class="cname">${esc(c.name)}</div><div class="csub">${esc(partyNames[c.party]||c.party)}</div></div></div>`).join('')}</div>`;
+ $('seatCount').textContent=`N${String(s.code).padStart(2,'0')}`;refreshList();if(zoom&&state.features.has(code)){const l=state.features.get(code);try{map.fitBounds(l.getBounds(),{padding:[28,28],maxZoom:10});}catch(e){}}if(state.layer)state.layer.setStyle(styleFor);if(state.labels)state.labels.eachLayer(x=>{});
+}
+function refreshList(){const filtered=SEATS.filter(matches);$('listCount').textContent=`(${filtered.length})`;$('seatList').innerHTML=filtered.map(s=>{const code=String(s.code).padStart(2,'0');return `<button class="seatrow ${state.selected===code?'active':''}" data-code="${code}"><span class="num">N${code}</span><span class="n">${esc(s.seat)}</span><span class="mini">${s.candidates.length===1?'MTB':s.candidates.length+' cand.'}</span></button>`}).join('')||'<div class="small">No seats match these filters.</div>';document.querySelectorAll('.seatrow').forEach(b=>b.addEventListener('click',()=>showSeat(b.dataset.code,true)));}
+function applyFilters(){if(state.layer)state.layer.setStyle(styleFor);refreshList();if(state.selected){const s=byCode[state.selected];if(s&&!matches(s))$('detail').insertAdjacentHTML('afterbegin','<div class="small" style="margin-bottom:10px;color:#e5c58a">This selected seat is outside the current filters.</div>');}}
+$('search').addEventListener('input',e=>{state.query=e.target.value.trim().toLowerCase();applyFilters();});$('partyFilter').addEventListener('change',e=>{state.party=e.target.value;applyFilters();});$('statusFilter').addEventListener('change',e=>{state.status=e.target.value;applyFilters();});
+async function loadBoundaries(){const urls=[];try{const manifest=await (await fetch('../../data/boundaries/assets-manifest.json')).json();const asset=manifest.assets&&manifest.assets['sarawak_2015_dun.topojson'];if(asset&&asset.file)urls.push('../../data/boundaries/assets/'+asset.file);}catch(err){}
+ ;let lastError=urls.length?null:new Error('No local Sarawak 2015 DUN boundary asset');for(const url of urls){try{const res=await fetch(url);if(!res.ok)throw new Error('HTTP '+res.status);let data=await res.json();if(data&&data.type==='Topology')data=AtlasTopoJSON.featureCollection(data);if(!data.features||!data.features.length)throw new Error('No GeoJSON features');let matched=0;for(const f of data.features){const c=codeFromFeature(f);if(c&&byCode[c]){f.properties=f.properties||{};f.properties.__code=c;matched++;}}if(matched!==82)throw new Error('Only '+matched+' of 82 constituencies matched; refusing to display an incomplete boundary layer');state.geojson=data;state.layer=L.geoJSON(data,{style:styleFor,onEachFeature:(f,layer)=>{const code=f.properties.__code;if(!code)return;const s=byCode[code];state.features.set(code,layer);layer.bindTooltip(()=>tooltipHTML(s),{sticky:true,direction:'auto',opacity:.98});layer.on({mouseover:()=>{layer.setStyle({weight:2.5,color:'#17283a',fillOpacity:1});if(!L.Browser.ie&&!L.Browser.opera&&!L.Browser.edge)layer.bringToFront();},mouseout:()=>state.layer.resetStyle(layer),click:()=>showSeat(code,false)});}}).addTo(map);const b=state.layer.getBounds();if(b.isValid())map.fitBounds(b.pad(.025));$('mapStatus').textContent=`${matched} / 82 boundaries loaded`;$('loadMsg').classList.add('hidden');L.control.scale({imperial:false}).addTo(map);refreshList();setTimeout(()=>map.invalidateSize(),250);return;}catch(err){lastError=err;}}
+ $('mapStatus').textContent='Boundary load failed';$('loadMsg').innerHTML=`Could not load the constituency polygons in this browser session.<br><br><span style="font-size:12px;font-weight:500">Candidate index and filters still work below. Try opening this file with an internet connection, or use the boundary-source link in Data notes.</span><br><br><small style="font-weight:400">${esc(lastError?.message||'Unknown error')}</small>`;refreshList();}
+refreshList();loadBoundaries();
+</script>
+<script src="./history-ui.js?v=20261129-historical-boundaries3"></script><script src="./history-map-ui.js?v=20261129-historical-boundaries3"></script></body></html>

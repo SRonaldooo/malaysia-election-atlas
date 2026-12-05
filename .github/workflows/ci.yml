@@ -43,6 +43,9 @@ jobs:
         run: |
           node --check app/topojson.js
           node --check app/lib.js
+          node --check states/sabah/atlas.js
+          node --check states/sarawak/history-ui.js
+          node --check states/sarawak/history-map-ui.js
           node --check app/app.js
           node scripts/test_topojson.cjs
           node scripts/test_lib.cjs

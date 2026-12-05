@@ -65,6 +65,38 @@ const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if
     check((await page.locator("#stateRows tr").count()) > 10, name + " results table is populated");
   }
 
+  console.log("Supplementary Sabah and Sarawak atlases");
+  const sabah = await browser.newPage();
+  const sabahErrors = [];
+  sabah.on("pageerror", e => sabahErrors.push("pageerror: " + e.message));
+  await sabah.route("**/*", route => {
+    const u = route.request().url();
+    if (u.startsWith(base)) return route.continue();
+    if (!u.includes("tile.openstreetmap.org")) sabahErrors.push("unexpected external request: " + u);
+    return route.abort();
+  });
+  await sabah.goto(base + "states/sabah/");
+  await sabah.waitForFunction(() => /boundaries ·\s*\d+\/\d+/.test(document.getElementById("mapStatus").textContent), null, { timeout: 30000 });
+  check((await sabah.locator("#mapStatus").textContent()).includes("DUN boundaries"), "Sabah atlas loads local 2019 boundaries");
+  await sabah.selectOption("#yearSelect", "1990");
+  await sabah.waitForFunction(() => /Historical 1984 DUN boundaries/.test(document.getElementById("mapStatus").textContent), null, { timeout: 30000 });
+  check(true, "Sabah atlas switches to the 1984 delimitation for 1990");
+  check(sabahErrors.length === 0, "Sabah atlas: no page errors or third-party requests" + (sabahErrors.length ? ": " + sabahErrors.slice(0, 3).join(" | ") : ""));
+
+  const sarawak = await browser.newPage();
+  const sarawakErrors = [];
+  sarawak.on("pageerror", e => sarawakErrors.push("pageerror: " + e.message));
+  await sarawak.route("**/*", route => {
+    const u = route.request().url();
+    if (u.startsWith(base)) return route.continue();
+    if (!u.includes("tile.openstreetmap.org")) sarawakErrors.push("unexpected external request: " + u);
+    return route.abort();
+  });
+  await sarawak.goto(base + "states/sarawak/");
+  await sarawak.waitForFunction(() => /82 \/ 82 boundaries loaded/.test(document.getElementById("mapStatus").textContent), null, { timeout: 30000 });
+  check(true, "Sarawak atlas loads all 82 local boundaries");
+  check(sarawakErrors.length === 0, "Sarawak atlas: no page errors or third-party requests" + (sarawakErrors.length ? ": " + sarawakErrors.slice(0, 3).join(" | ") : ""));
+
   const real = errors.filter(e => !ignorable(e));
   check(real.length === 0, "no page errors or unexpected requests" + (real.length ? ": " + real.slice(0, 3).join(" | ") : ""));
 
