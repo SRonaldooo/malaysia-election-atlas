@@ -4,7 +4,7 @@
   "description": "Tooling for the Malaysia Election Atlas static site. The site itself has no build step or runtime npm dependencies.",
   "license": "MIT",
   "scripts": {
-    "check": "node --check app/topojson.js && node --check app/lib.js && node --check states/sabah/atlas.js && node --check states/sarawak/history-ui.js && node --check states/sarawak/history-map-ui.js && node scripts/test_lib.cjs && node --check app/app.js && node scripts/test_topojson.cjs",
+    "check": "node --check app/topojson.js && node --check app/lib.js && node --check app/maps.js && node --check states/sabah/atlas.js && node --check states/sarawak/history-ui.js && node --check states/sarawak/history-map-ui.js && node scripts/test_lib.cjs && node --check app/app.js && node scripts/test_topojson.cjs",
     "smoke": "node scripts/smoke_test.cjs",
     "build": "python3 scripts/build_data.py && python3 scripts/build_boundaries.py",
     "test": "python3 -B -m unittest discover -s scripts -p \"test_*.py\" && npm run check"

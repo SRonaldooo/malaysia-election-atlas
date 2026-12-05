@@ -72,6 +72,7 @@ Result rows are keyboard-focusable (Tab, then Enter or Space opens a constituenc
 ├── index.html
 ├── app/
 │   ├── app.js
+│   ├── maps.js                   # Leaflet layer: boundary loading, seat-to-polygon joins, tooltips
 │   ├── lib.js                    # Pure, unit-tested helpers (escaping, shares, party and map-name logic)
 │   ├── topojson.js
 │   ├── styles.css
